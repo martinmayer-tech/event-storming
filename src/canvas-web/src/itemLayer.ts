@@ -44,6 +44,8 @@ export type ItemNode = {
   drawn: Item | null;
   /** Hidden while the eraser passes over the stroke. */
   hidden: boolean;
+  /** The box the layer last told the scene about, as "x,y,width,height". */
+  placed: string;
 };
 
 /** The hooks the draw tools call to show their work before it writes (ADR-0242). */
@@ -69,9 +71,16 @@ export type ItemLayer = ItemPreview & {
   setSelection(ids: ReadonlySet<string>): void;
   /** Keeps the handle at one screen size as the view zooms. Only the selected nodes change. */
   setScale(scale: number): void;
+  /** The box an item shows at now, a preview included, or undefined. */
+  boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined;
 };
 
-type Options = { invalidate: () => void; selectedColour: string };
+type Options = {
+  invalidate: () => void;
+  selectedColour: string;
+  /** Hears an item that shows at a new place or size, or leaves, so the connectors at it draw again (ADR-0243). */
+  moved?: (id: string, box: { x: number; y: number; width: number; height: number } | null) => void;
+};
 
 /** Tells whether two items draw the same, apart from their place. */
 function sameLook(a: Item, b: Item): boolean {
@@ -239,7 +248,7 @@ function draw(entry: ItemNode, item: Item): void {
   entry.drawn = item;
 }
 
-export function createItemLayer({ invalidate, selectedColour }: Options): ItemLayer {
+export function createItemLayer({ invalidate, selectedColour, moved }: Options): ItemLayer {
   const container = new Container();
   container.label = "items";
   // The tools run their own hit test, so no item takes a PixiJS press or hover (ADR-0242).
@@ -262,6 +271,11 @@ export function createItemLayer({ invalidate, selectedColour }: Options): ItemLa
   /** Shows the node while it lies in the culled area, and draws it on show when its item changed. */
   const place = (entry: ItemNode): void => {
     const item = shown(entry);
+    const placed = `${item.x},${item.y},${item.width},${item.height}`;
+    if (entry.placed !== placed) {
+      entry.placed = placed;
+      moved?.(entry.id, { x: item.x, y: item.y, width: item.width, height: item.height });
+    }
     const on = !entry.hidden && culled !== null && overlaps(boxOf(item), culled);
     if (entry.node.visible !== on) entry.node.visible = on;
     if (!on) return;
@@ -314,7 +328,7 @@ export function createItemLayer({ invalidate, selectedColour }: Options): ItemLa
     const body = new Graphics();
     body.label = "item-body";
     node.addChild(body);
-    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, item, drawn: null, hidden: hidden.has(item.id) };
+    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, item, drawn: null, hidden: hidden.has(item.id), placed: "" };
     nodes.set(item.id, entry);
     return entry;
   };
@@ -325,6 +339,7 @@ export function createItemLayer({ invalidate, selectedColour }: Options): ItemLa
     container.removeChild(entry.node);
     entry.node.destroy({ children: true });
     nodes.delete(id);
+    moved?.(id, null);
   };
 
   return {
@@ -373,6 +388,12 @@ export function createItemLayer({ invalidate, selectedColour }: Options): ItemLa
         if (entry) markSelected(entry);
       }
       invalidate();
+    },
+    boxOf(id) {
+      const entry = nodes.get(id);
+      if (!entry) return undefined;
+      const item = shown(entry);
+      return { x: item.x, y: item.y, width: item.width, height: item.height };
     },
     setScale(next) {
       if (next === scale) return;

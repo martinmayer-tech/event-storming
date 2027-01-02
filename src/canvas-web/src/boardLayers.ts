@@ -3,10 +3,21 @@
  * connectors. Each part draws only while it lies in the culled area, and draws again only when its own
  * data, its ends, or the culled area change, so an idle board costs nothing (ADR-0186).
  */
-import type { Connector, Frame, Lane } from "@event-storming/board-model";
+import {
+  ROUTE_CORRIDOR,
+  connectorArrow,
+  connectorRoute,
+  connectorStyle,
+  headWings,
+  type Connector,
+  type ConnectorRoute,
+  type Frame,
+  type Lane,
+} from "@event-storming/board-model";
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from "pixi.js";
 import {
   ARROWHEAD_LENGTH,
+  ARROWHEAD_SPREAD,
   CONNECTOR_ALPHA,
   CONNECTOR_COLOUR,
   CONNECTOR_WIDTH,
@@ -28,7 +39,6 @@ import {
   PIVOTAL_LINE_COLOUR,
   PIVOTAL_LINE_WIDTH,
   STRUCTURE_FONT_SIZE,
-  connectorPath,
   edgePoint,
   type Box,
 } from "@event-storming/board-model/image";
@@ -391,14 +401,29 @@ export function insideFrame(
   return box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
 }
 
-/** A drawn connector: one Graphics with the line and its head, and the ends it last drew. */
+/** A drawn connector: one Graphics with the line, its heads, and its label pill, the label text, and what it last drew. */
 export type ConnectorNode = {
   id: string;
   connector: Connector;
   line: Graphics;
-  /** The ends the line last drew, or null until it draws on screen. */
+  /** The label text, made when the connector first draws a label (ADR-0243). */
+  text: Text | null;
+  /** What the line last drew, or null until it draws on screen. */
   drawn: string | null;
+  /** The route the line last drew, for the hit test. */
+  route: ConnectorRoute | null;
+  /** The ends, look, and obstacle stamp the route last came from, so a pan routes nothing again. */
+  input: string | null;
+  /** The route stamp the elbow last routed with (ADR-0244). */
+  stamp: number;
+  selected: boolean;
 };
+
+/** The look of a connector label, as the board image draws it (ADR-0243). */
+const CONNECTOR_LABEL_FONT_SIZE = 13;
+const CONNECTOR_LABEL_PAD = 6;
+/** The colour of a selected connector. */
+export const CONNECTOR_SELECTED_COLOUR = "#1f6feb";
 
 export function createConnector(layers: BoardLayers, connector: Connector): ConnectorNode {
   const line = new Graphics();
@@ -406,7 +431,7 @@ export function createConnector(layers: BoardLayers, connector: Connector): Conn
   line.eventMode = "none";
   line.visible = false;
   layers.connectors.addChild(line);
-  const entry: ConnectorNode = { id: connector.id, connector, line, drawn: null };
+  const entry: ConnectorNode = { id: connector.id, connector, line, text: null, drawn: null, route: null, input: null, stamp: 0, selected: false };
   layers.connectorNodes.set(connector.id, entry);
   for (const end of [connector.from, connector.to]) {
     let ids = layers.connectorsAt.get(end);
@@ -427,34 +452,110 @@ export function removeConnector(layers: BoardLayers, id: string): void {
   }
   layers.connectors.removeChild(entry.line);
   entry.line.destroy();
+  if (entry.text) {
+    layers.connectors.removeChild(entry.text);
+    entry.text.destroy();
+  }
+}
+
+/** The box around a connector's two ends, grown by the corridor, where a moving box changes an elbow route. */
+export function connectorReach(from: Box, to: Box): Box {
+  const left = Math.min(from.x, to.x) - ROUTE_CORRIDOR;
+  const top = Math.min(from.y, to.y) - ROUTE_CORRIDOR;
+  return {
+    x: left,
+    y: top,
+    width: Math.max(from.x + from.width, to.x + to.width) + ROUTE_CORRIDOR - left,
+    height: Math.max(from.y + from.height, to.y + to.height) + ROUTE_CORRIDOR - top,
+  };
 }
 
 /**
- * Draws a connector from the edge of one box to the edge of the other, with a head at the far end. It
- * shows only while its span overlaps the culled area, and an arrow whose ends did not move keeps its path.
+ * Draws a connector's route, heads, and label (ADR-0243, ADR-0244). It shows only while its route's box
+ * meets the culled area, and a connector whose route and look did not change keeps its drawing. An elbow
+ * reads `obstacles`, the other boxes of the board, only when it draws.
  */
-export function drawConnector(entry: ConnectorNode, from: Box | undefined, to: Box | undefined, culled: ViewRect | null): void {
-  if (!from || !to || culled === null) {
+export function drawConnector(
+  entry: ConnectorNode,
+  from: Box | undefined,
+  to: Box | undefined,
+  culled: ViewRect | null,
+  obstacles: () => readonly Box[] = () => [],
+  stamp = entry.stamp,
+): void {
+  entry.stamp = stamp;
+  const hide = () => {
     if (entry.line.visible) entry.line.visible = false;
+    if (entry.text?.visible) entry.text.visible = false;
+  };
+  if (!from || !to || culled === null) {
+    hide();
     return;
   }
-  const { start, end, left, right } = connectorPath(from, to);
+  const { connector } = entry;
+  const elbow = connectorStyle(connector) === "elbow";
+  const reach = elbow ? connectorReach(from, to) : null;
+  const span = reach ?? {
+    x: Math.min(from.x, to.x),
+    y: Math.min(from.y, to.y),
+    width: Math.max(from.x + from.width, to.x + to.width) - Math.min(from.x, to.x),
+    height: Math.max(from.y + from.height, to.y + to.height) - Math.min(from.y, to.y),
+  };
   const on =
-    Math.min(start.x, end.x) <= culled.x + culled.width &&
-    Math.max(start.x, end.x) >= culled.x &&
-    Math.min(start.y, end.y) <= culled.y + culled.height &&
-    Math.max(start.y, end.y) >= culled.y;
-  if (entry.line.visible !== on) entry.line.visible = on;
-  if (!on) return;
-  const key = `${start.x},${start.y},${end.x},${end.y}`;
+    span.x <= culled.x + culled.width && span.x + span.width >= culled.x && span.y <= culled.y + culled.height && span.y + span.height >= culled.y;
+  if (!on) {
+    hide();
+    return;
+  }
+  if (!entry.line.visible) entry.line.visible = true;
+  if (entry.text && connector.label && !entry.text.visible) entry.text.visible = true;
+  const input = `${from.x},${from.y},${from.width},${from.height}|${to.x},${to.y},${to.width},${to.height}|${connectorStyle(connector)}|${connectorArrow(connector)}|${connector.label ?? ""}|${entry.selected}|${elbow ? stamp : 0}`;
+  if (entry.input === input && entry.route) return;
+  entry.input = input;
+  const route = connectorRoute(from, to, connector, elbow ? obstacles() : []);
+  const key = `${route.curve}|${route.points.map((p) => `${p.x},${p.y}`).join(";")}|${connectorArrow(connector)}|${connector.label ?? ""}|${entry.selected}`;
+  entry.route = route;
+  if (entry.text && connector.label && !entry.text.visible) entry.text.visible = true;
   if (entry.drawn === key) return;
   entry.drawn = key;
-  entry.line
-    .clear()
-    .moveTo(start.x, start.y)
-    .lineTo(end.x, end.y)
-    .moveTo(left.x, left.y)
-    .lineTo(end.x, end.y)
-    .lineTo(right.x, right.y)
-    .stroke({ width: CONNECTOR_WIDTH, color: CONNECTOR_COLOUR, alpha: CONNECTOR_ALPHA });
+  const colour = entry.selected ? CONNECTOR_SELECTED_COLOUR : CONNECTOR_COLOUR;
+  const width = entry.selected ? CONNECTOR_WIDTH + 1.5 : CONNECTOR_WIDTH;
+  const line = entry.line.clear();
+  const [first, ...rest] = route.points;
+  line.moveTo(first!.x, first!.y);
+  if (route.curve) {
+    const [c1, c2, end] = rest;
+    line.bezierCurveTo(c1!.x, c1!.y, c2!.x, c2!.y, end!.x, end!.y);
+  } else {
+    for (const point of rest) line.lineTo(point.x, point.y);
+  }
+  for (const head of route.heads) {
+    const [left, right] = headWings(head, ARROWHEAD_LENGTH, ARROWHEAD_SPREAD);
+    line.moveTo(left.x, left.y).lineTo(head.at.x, head.at.y).lineTo(right.x, right.y);
+  }
+  line.stroke({ width, color: colour, alpha: CONNECTOR_ALPHA });
+  if (!connector.label) {
+    if (entry.text) entry.text.visible = false;
+    return;
+  }
+  if (!entry.text) {
+    entry.text = new Text({
+      text: "",
+      style: { fontFamily: "system-ui, sans-serif", fontSize: CONNECTOR_LABEL_FONT_SIZE, fill: CONNECTOR_COLOUR },
+      resolution: 2,
+    });
+    entry.text.label = "connector-label";
+    entry.text.anchor.set(0.5);
+    entry.text.eventMode = "none";
+    entry.line.parent?.addChild(entry.text);
+  }
+  if (entry.text.text !== connector.label) entry.text.text = connector.label;
+  entry.text.position.set(route.label.x, route.label.y);
+  entry.text.visible = true;
+  const pillWidth = entry.text.width + CONNECTOR_LABEL_PAD * 2;
+  const pillHeight = CONNECTOR_LABEL_FONT_SIZE + CONNECTOR_LABEL_PAD;
+  line
+    .roundRect(route.label.x - pillWidth / 2, route.label.y - pillHeight / 2, pillWidth, pillHeight, pillHeight / 2)
+    .fill({ color: "#ffffff" })
+    .stroke({ width: 1, color: colour, alpha: 0.35 });
 }

@@ -1,6 +1,17 @@
 // Replaces the code that PixiJS builds from strings, which the page policy blocks (ADR-0155).
 import "pixi.js/unsafe-eval";
-import { isStickyKind, type Connector, type Frame, type Item, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
+import {
+  connectorStyle,
+  isStickyKind,
+  itemAt,
+  routeDistance,
+  type Connector,
+  type Frame,
+  type Item,
+  type Lane,
+  type Sticky,
+  type StickyKind,
+} from "@event-storming/board-model";
 import {
   Application,
   CanvasSource,
@@ -29,12 +40,16 @@ import {
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
 import { createItemLayer, type ItemLayer } from "./itemLayer";
+import { SNAP_DISTANCE, SNAP_GRID, boundsOf, snapOffset, type Guide, type SnapBox } from "./snapping";
 import { listenForItemTools, type ItemController, type ItemToolState } from "./itemTools";
 import { ItemEditor } from "./ItemEditor";
 import {
   FRAME_TITLE_HEIGHT,
   createBoardLayers,
+  connectorReach,
   createConnector,
+  edgePoint,
+  type ConnectorNode,
   createFrame,
   createLane,
   createPivot,
@@ -508,6 +523,16 @@ type Scene = {
   items: ItemLayer;
   /** True while an item's text editor is open, so it follows the view once a frame. */
   itemEditing: boolean;
+  /** The snap guides of a running drag, above the items (ADR-0245). */
+  guides: Graphics;
+  /** The connector in progress of the connector tool (ADR-0243). */
+  liveLine: Graphics;
+  /** Grows each time a box moves, so an elbow near it routes again (ADR-0244). */
+  routeStamp: number;
+  /** Whether grid snapping is on. */
+  snapGrid: () => boolean;
+  /** The items bottom to top, as the page last gave them. */
+  itemList: readonly Item[];
 };
 
 // The note marker geometry lives with the sticky styles in board-model (ADR-0203).
@@ -1092,7 +1117,42 @@ function syncScene(scene: Scene, stickies: readonly Sticky[]): void {
 /** The drawn box of a sticky, or undefined when the scene holds no such sticky. */
 function boxOf(scene: Scene, id: string): { x: number; y: number; width: number; height: number } | undefined {
   const entry = scene.nodes.get(id);
-  return entry ? { x: entry.node.x, y: entry.node.y, ...entry.box } : undefined;
+  if (entry) return { x: entry.node.x, y: entry.node.y, ...entry.box };
+  // A connector end may name an item (ADR-0243).
+  return scene.items.boxOf(id);
+}
+
+/** The boxes an elbow goes around: every sticky, and every item but strokes (ADR-0244). */
+function obstacleBoxes(scene: Scene): SnapBox[] {
+  const boxes: SnapBox[] = [];
+  for (const entry of scene.nodes.values()) boxes.push(stickyBox(entry));
+  for (const item of scene.itemList) {
+    if (item.type === "stroke") continue;
+    const box = scene.items.boxOf(item.id);
+    if (box) boxes.push(box);
+  }
+  return boxes;
+}
+
+/** Draws one connector between its ends as they show now. */
+function drawConnectorNode(scene: Scene, entry: ConnectorNode, stamp?: number): void {
+  drawConnector(entry, boxOf(scene, entry.connector.from), boxOf(scene, entry.connector.to), scene.culled, () => obstacleBoxes(scene), stamp ?? entry.stamp);
+}
+
+/**
+ * Routes again each elbow whose reach meets a box that moved (ADR-0244). The other connectors keep
+ * their drawing.
+ */
+function rerouteNear(scene: Scene, moved: SnapBox): void {
+  let stamp: number | null = null;
+  for (const entry of scene.board.connectorNodes.values()) {
+    if (connectorStyle(entry.connector) !== "elbow") continue;
+    const from = boxOf(scene, entry.connector.from);
+    const to = boxOf(scene, entry.connector.to);
+    if (!from || !to || !overlaps(connectorReach(from, to), moved)) continue;
+    stamp ??= ++scene.routeStamp;
+    drawConnectorNode(scene, entry, stamp);
+  }
 }
 
 /** Draws the arrows at one sticky again after it moved or changed size. */
@@ -1101,8 +1161,120 @@ function redrawConnectorsAt(scene: Scene, stickyId: string): void {
   if (!ids) return;
   for (const id of ids) {
     const entry = scene.board.connectorNodes.get(id);
-    if (entry) drawConnector(entry, boxOf(scene, entry.connector.from), boxOf(scene, entry.connector.to), scene.culled);
+    if (entry) drawConnectorNode(scene, entry);
   }
+}
+
+/** The box of a frame in a drag, with its title bar left out. */
+function frameBoxOf(scene: Scene, id: string): SnapBox | undefined {
+  const frame = scene.board.frameNodes.get(id);
+  return frame ? { x: frame.node.x, y: frame.node.y, ...frame.size } : undefined;
+}
+
+/** The colour of a snap guide (ADR-0245). */
+const GUIDE_COLOUR = "#e0338a";
+
+/** Draws the snap guides one screen pixel wide, or hides them for none. */
+function drawGuides(scene: Scene, guides: readonly Guide[]): void {
+  const shape = scene.guides.clear();
+  if (guides.length === 0) {
+    if (shape.visible) {
+      shape.visible = false;
+      requestRender(scene);
+    }
+    return;
+  }
+  for (const guide of guides) {
+    if (guide.axis === "x") shape.moveTo(guide.at, guide.from).lineTo(guide.at, guide.to);
+    else shape.moveTo(guide.from, guide.at).lineTo(guide.to, guide.at);
+  }
+  shape.stroke({ width: 1 / scene.view.scale, color: GUIDE_COLOUR, alpha: 1 });
+  shape.visible = true;
+  requestRender(scene);
+}
+
+function hideGuides(scene: Scene): void {
+  drawGuides(scene, []);
+}
+
+/**
+ * Snaps a moving box to the stickies and items that show, other than the moving ones, and draws the
+ * guides (ADR-0245). `free` skips the snap.
+ */
+function snapMoving(scene: Scene, moving: ReadonlySet<string>, box: SnapBox, offset: { dx: number; dy: number }, free: boolean) {
+  if (free) {
+    hideGuides(scene);
+    return { ...offset, guides: [] };
+  }
+  const area = scene.culled;
+  const targets: SnapBox[] = [];
+  for (const entry of scene.shown) if (!moving.has(entry.id)) targets.push(stickyBox(entry));
+  for (const item of scene.itemList) {
+    if (item.type === "stroke" || moving.has(item.id)) continue;
+    const itemBox = scene.items.boxOf(item.id);
+    if (itemBox && (area === null || overlaps(itemBox, area))) targets.push(itemBox);
+  }
+  const result = snapOffset(box, offset, targets, SNAP_DISTANCE / scene.view.scale, scene.snapGrid() ? SNAP_GRID : null);
+  drawGuides(scene, result.guides);
+  return result;
+}
+
+/** The item or sticky under a canvas point, top first: an item above a sticky (ADR-0243). */
+function endAt(scene: Scene, point: Point): string | null {
+  const item = itemAt(scene.itemList, point, 4 / scene.view.scale);
+  if (item && item.type !== "stroke") return item.id;
+  return stickyAt(scene.nodes, point);
+}
+
+/** The connector whose route passes within the tolerance of a canvas point, nearest first. */
+function connectorAt(scene: Scene, point: Point, tolerance: number): string | null {
+  let best: { id: string; distance: number } | null = null;
+  for (const entry of scene.board.connectorNodes.values()) {
+    if (!entry.line.visible || !entry.route) continue;
+    const distance = routeDistance(entry.route, point);
+    if (distance <= tolerance && (best === null || distance < best.distance)) best = { id: entry.id, distance };
+  }
+  return best?.id ?? null;
+}
+
+/** Draws the connector in progress from the edge of its start toward the pointer, or hides it. */
+function drawLiveConnector(scene: Scene, from: string | null, to?: Point): void {
+  const line = scene.liveLine.clear();
+  const box = from === null ? undefined : boxOf(scene, from);
+  if (!box || !to) {
+    line.visible = false;
+    requestRender(scene);
+    return;
+  }
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const start = edgePoint(box, to);
+  line
+    .moveTo(start.x === centre.x && start.y === centre.y ? centre.x : start.x, start.y)
+    .lineTo(to.x, to.y)
+    .stroke({ width: 2 / scene.view.scale, color: SELECTED_EDGE_COLOUR, alpha: 1 })
+    .circle(to.x, to.y, 4 / scene.view.scale)
+    .fill({ color: SELECTED_EDGE_COLOUR });
+  line.visible = true;
+  requestRender(scene);
+}
+
+/** Marks the selected connector, or none (ADR-0243). */
+function markConnector(scene: Scene, id: string | null): void {
+  for (const entry of scene.board.connectorNodes.values()) {
+    const on = entry.id === id;
+    if (entry.selected === on) continue;
+    entry.selected = on;
+    entry.input = null;
+    drawConnectorNode(scene, entry);
+  }
+  requestRender(scene);
+}
+
+/** Follows an item that shows at a new place: its own connectors, and the elbows near it (ADR-0243, ADR-0244). */
+function onItemMoved(scene: Scene, id: string, box: SnapBox | null): void {
+  redrawConnectorsAt(scene, id);
+  if (box) rerouteNear(scene, box);
+  requestRender(scene);
 }
 
 /** Adds and removes connector nodes so the connectors layer matches the connectors (ADR-0190). */
@@ -1110,9 +1282,20 @@ function syncConnectors(scene: Scene, connectors: readonly Connector[]): void {
   const { board } = scene;
   if (!scene.culled) cullScene(scene, true);
   for (const connector of connectors) {
-    if (board.connectorNodes.has(connector.id)) continue;
+    const held = board.connectorNodes.get(connector.id);
+    if (held) {
+      // A new style, heads, or label draws again (ADR-0243).
+      const before = held.connector;
+      if (before.style !== connector.style || before.arrow !== connector.arrow || before.label !== connector.label) {
+        held.connector = connector;
+        held.input = null;
+        held.drawn = null;
+        drawConnectorNode(scene, held);
+      }
+      continue;
+    }
     const entry = createConnector(board, connector);
-    drawConnector(entry, boxOf(scene, connector.from), boxOf(scene, connector.to), scene.culled);
+    drawConnectorNode(scene, entry);
   }
   if (board.connectorNodes.size > connectors.length) {
     const seen = new Set(connectors.map((connector) => connector.id));
@@ -1341,9 +1524,7 @@ function cullScene(scene: Scene, force = false): void {
   redrawPivots(scene);
   for (const lane of scene.board.laneNodes.values()) drawLane(lane, scene.culled, view.scale);
   for (const frame of scene.board.frameNodes.values()) cullFrame(frame, scene.culled);
-  for (const entry of scene.board.connectorNodes.values()) {
-    drawConnector(entry, boxOf(scene, entry.connector.from), boxOf(scene, entry.connector.to), scene.culled);
-  }
+  for (const entry of scene.board.connectorNodes.values()) drawConnectorNode(scene, entry);
   placeShadow(scene);
 }
 
@@ -1795,7 +1976,7 @@ function listenForDrag(scene: Scene): void {
     if (scene.touch.active()) return;
     if (moveStructure(scene, layer.toLocal(event.global))) return;
     // A group drag moves only the selected stickies, so its cost follows the selection, not the board.
-    placeDragged(scene, drag.positions(layer.toLocal(event.global)));
+    placeDragged(scene, drag.positions(layer.toLocal(event.global), event.altKey));
   });
   const endDrag = (event: FederatedPointerEvent) => {
     if (endStructure(scene)) {
@@ -1827,7 +2008,8 @@ function listenForDrag(scene: Scene): void {
       scene.select(pressed);
       return;
     }
-    drag.end(layer.toLocal(event.global));
+    hideGuides(scene);
+    drag.end(layer.toLocal(event.global), event.altKey);
   };
   app.stage.on("pointerup", endDrag);
   app.stage.on("pointerupoutside", endDrag);
@@ -1873,6 +2055,7 @@ function placeDragged(scene: Scene, positions: readonly DragPosition[]): void {
       drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
     }
     redrawConnectorsAt(scene, position.id);
+    rerouteNear(scene, stickyBox(entry));
   }
   if (positions.length > 0) {
     placeShadow(scene);
@@ -1928,6 +2111,8 @@ export function StickyScene({
   // Counts the view and drag steps, so the overlay renders again and follows its sticky.
   const [, setFrame] = useState(0);
   const onMoveRef = useRef(onMove);
+  const itemToolsRef = useRef(itemTools);
+  itemToolsRef.current = itemTools;
   const onMoveGroupRef = useRef(onMoveGroup);
   const onToggleSelectRef = useRef(onToggleSelect);
   const onSelectAreaRef = useRef(onSelectArea);
@@ -1998,10 +2183,23 @@ export function StickyScene({
         board.connectors.zIndex = -1;
         layer.sortableChildren = true;
         // The board items draw above the stickies, and the marquee above them all (ADR-0240).
-        const itemLayer = createItemLayer({ invalidate: () => current && requestRender(current), selectedColour: SELECTED_EDGE_COLOUR });
+        const itemLayer = createItemLayer({
+          invalidate: () => current && requestRender(current),
+          selectedColour: SELECTED_EDGE_COLOUR,
+          moved: (id, box) => current && onItemMoved(current, id, box),
+        });
         itemLayer.container.zIndex = 1;
         marqueeShape.zIndex = 2;
-        layer.addChild(shadowLayer, stickyLayer, marqueeShape, board.back, board.connectors, itemLayer.container);
+        // The snap guides and the connector in progress draw above the items (ADR-0243, ADR-0245).
+        const guides = new Graphics();
+        guides.label = "snap-guides";
+        guides.eventMode = "none";
+        guides.zIndex = 3;
+        const liveLine = new Graphics();
+        liveLine.label = "connector-live";
+        liveLine.eventMode = "none";
+        liveLine.zIndex = 3;
+        layer.addChild(shadowLayer, stickyLayer, marqueeShape, board.back, board.connectors, itemLayer.container, guides, liveLine);
         pixi.stage.addChild(layer);
         const drag = createDragHandler(
           (id, position) => onMoveRef.current?.(id, position),
@@ -2071,8 +2269,27 @@ export function StickyScene({
           onHeldPress: (id) => liveRef.current.onHeldPress?.(id),
           items: itemLayer,
           itemEditing: false,
+          guides,
+          liveLine,
+          routeStamp: 0,
+          snapGrid: () => itemToolsRef.current?.getState().snapGrid ?? false,
+          itemList: [],
         };
         current = started;
+        // A sticky drag snaps to the stickies and items that show (ADR-0245).
+        drag.setSnap((ids, offset, free) => {
+          const origins = started.dragOrigins;
+          const moving = boundsOf(
+            ids.flatMap((id) => {
+              const box = boxOf(started, id) ?? frameBoxOf(started, id);
+              const origin = origins?.get(id);
+              return box ? [origin ? { ...box, x: origin.x, y: origin.y } : box] : [];
+            }),
+          );
+          if (!moving) return offset;
+          const result = snapMoving(started, new Set(ids), moving, { dx: offset.x, dy: offset.y }, free);
+          return { x: result.dx, y: result.dy };
+        });
         // The voice icons draw above the stickies. A press on one stops there (ADR-0218).
         started.voice = createVoiceIconLayer({
           world: layer,
@@ -2223,6 +2440,7 @@ export function StickyScene({
   useEffect(() => {
     if (!scene) return;
     if (!scene.culled) cullScene(scene, true);
+    scene.itemList = items;
     scene.items.sync(items);
   }, [scene, items]);
 
@@ -2233,7 +2451,22 @@ export function StickyScene({
   // The item tools listen after the touch listener, which the scene registered as it started (ADR-0236, ADR-0242).
   useEffect(() => {
     if (!scene || !itemTools) return;
-    itemTools.attach({ scale: () => scene.view.scale, touchActive: () => scene.touch.active(), view: scene.items });
+    itemTools.attach({
+      scale: () => scene.view.scale,
+      touchActive: () => scene.touch.active(),
+      view: scene.items,
+      endAt: (point) => endAt(scene, point),
+      stickyAt: (point) => stickyAt(scene.nodes, point) !== null,
+      connectorAt: (point, tolerance) => connectorAt(scene, point, tolerance),
+      liveConnector: (from, to) => drawLiveConnector(scene, from, to),
+      snapMove: (ids, offset, free) => {
+        const moving = boundsOf(scene.itemList.filter((item) => ids.includes(item.id)));
+        if (!moving) return offset;
+        const { dx, dy } = snapMoving(scene, new Set(ids), moving, offset, free);
+        return { dx, dy };
+      },
+      endSnap: () => hideGuides(scene),
+    });
     const stop = listenForItemTools(scene.app.canvas, itemTools, (clientX, clientY) => canvasPointAt(scene, clientX, clientY));
     return () => {
       stop();
@@ -2244,6 +2477,11 @@ export function StickyScene({
   useEffect(() => {
     if (scene) scene.items.setSelection(itemSelection);
   }, [scene, itemSelection]);
+
+  const selectedConnector = itemState?.connector ?? null;
+  useEffect(() => {
+    if (scene) markConnector(scene, selectedConnector);
+  }, [scene, selectedConnector, connectors]);
 
   useEffect(() => {
     if (scene) scene.itemEditing = itemEditing !== null;

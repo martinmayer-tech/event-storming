@@ -12,7 +12,7 @@ import * as Y from "yjs";
 export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect" | "tidy up" | ItemStepName;
 
 /** The names of the board item steps (ADR-0240): a stroke, an erase, a new item, a text edit, and so on. */
-export type ItemStepName = "draw" | "erase" | "add" | "edit" | "restyle" | "lock" | "resize" | "bring to front";
+export type ItemStepName = "draw" | "erase" | "add" | "edit" | "restyle" | "lock" | "resize" | "bring to front" | "arrange";
 
 /** The step that an undo reverted, and the stickies or items it named. `items` marks an item step. */
 export type UndoneStep = { name: UndoStepName; ids: readonly string[]; items?: true };

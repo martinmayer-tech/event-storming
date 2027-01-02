@@ -1,5 +1,13 @@
 import {
+  CONNECTOR_ARROWS,
+  CONNECTOR_STYLES,
   ITEM_COLOURS,
+  MAX_CONNECTOR_LABEL_LENGTH,
+  connectorArrow,
+  connectorStyle,
+  type Connector,
+  type ConnectorArrow,
+  type ConnectorStyle,
   ITEM_PALETTE,
   SHAPE_KINDS,
   SHAPE_LABELS,
@@ -8,14 +16,103 @@ import {
   type ItemType,
   type ShapeKind,
 } from "@event-storming/board-model";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ArrangeMenu } from "./ArrangeMenu";
 import { TEXT_SIZES, type ItemController, type ItemTool } from "./itemTools";
 
 type ItemToolbarProps = {
   controller: ItemController;
   /** The items of the board, bottom to top. The bar reads the selected ones. */
   items: readonly Item[];
+  /** The connectors of the board. The bar reads the selected one (ADR-0243). */
+  connectors?: readonly Connector[];
 };
+
+const STYLE_NAMES: Readonly<Record<ConnectorStyle, string>> = { straight: "Straight", elbow: "Elbow", curved: "Curved" };
+const ARROW_NAMES: Readonly<Record<ConnectorArrow, string>> = {
+  end: "Head at the end",
+  start: "Head at the start",
+  both: "Heads at both ends",
+  none: "No heads",
+};
+const ARROW_GLYPHS: Readonly<Record<ConnectorArrow, string>> = { end: "\u2192", start: "\u2190", both: "\u2194", none: "\u2014" };
+const STYLE_GLYPHS: Readonly<Record<ConnectorStyle, string>> = { straight: "\u2571", elbow: "\u2510", curved: "\u223f" };
+
+/** The label field: it writes on Enter or on leaving, so each label is one undo step. */
+function LabelField({ connector, controller }: { connector: Connector; controller: ItemController }) {
+  const [text, setText] = useState(connector.label ?? "");
+  useEffect(() => setText(connector.label ?? ""), [connector.id, connector.label]);
+  const commit = () => {
+    if (text.trim() !== (connector.label ?? "")) controller.setConnectorLabel(text);
+  };
+  return (
+    <input
+      className="connector-label-field"
+      aria-label="Connector label"
+      placeholder="Label"
+      maxLength={MAX_CONNECTOR_LABEL_LENGTH}
+      value={text}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commit();
+        }
+        if (event.key === "Escape") setText(connector.label ?? "");
+      }}
+    />
+  );
+}
+
+/** The style, heads, and label of the next or the selected connector (ADR-0243). */
+function ConnectorBar({ controller, connector }: { controller: ItemController; connector: Connector | null }) {
+  const state = controller.getState();
+  const style = connector ? connectorStyle(connector) : state.connectorStyle;
+  const arrow = connector ? connectorArrow(connector) : state.connectorArrow;
+  return (
+    <div role="toolbar" aria-label="Connector style" className="item-toolbar board-float">
+      <div role="group" aria-label="Line" className="item-toolbar-group">
+        {CONNECTOR_STYLES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            className="item-toolbar-button"
+            aria-pressed={value === style}
+            data-tooltip={`${STYLE_NAMES[value]} line`}
+            onClick={() => controller.setConnectorStyle(value)}
+          >
+            <span aria-hidden="true">{STYLE_GLYPHS[value]}</span> {STYLE_NAMES[value]}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label="Heads" className="item-toolbar-group">
+        {CONNECTOR_ARROWS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            className="item-toolbar-button"
+            aria-pressed={value === arrow}
+            data-tooltip={ARROW_NAMES[value]}
+            onClick={() => controller.setConnectorArrow(value)}
+          >
+            <span aria-hidden="true">{ARROW_GLYPHS[value]}</span>
+            <span className="visually-hidden">{ARROW_NAMES[value]}</span>
+          </button>
+        ))}
+      </div>
+      {connector && (
+        <div role="group" aria-label="Connector" className="item-toolbar-group">
+          <LabelField connector={connector} controller={controller} />
+          <button type="button" className="item-toolbar-button" onClick={() => controller.deleteConnector()}>
+            Delete
+          </button>
+        </div>
+      )}
+      {!connector && <p className="item-toolbar-hint">Drag from one item or sticky to another.</p>}
+    </div>
+  );
+}
 
 const SIZE_NAMES: Readonly<Record<(typeof TEXT_SIZES)[number], string>> = { 16: "Small", 24: "Medium", 40: "Large" };
 
@@ -48,8 +145,12 @@ function ShapeIcon({ shape }: { shape: ShapeKind }) {
  * The style bar for board items (ADR-0241). It shows while a draw tool is on or items are selected. A
  * swatch or a shape sets the style of the next item and restyles the selection as one undo step.
  */
-export function ItemToolbar({ controller, items }: ItemToolbarProps) {
+export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarProps) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  if (state.tool === "connector" || state.connector !== null) {
+    const connector = state.connector === null ? null : (connectors.find((known) => known.id === state.connector) ?? null);
+    if (state.tool === "connector" || connector) return <ConnectorBar controller={controller} connector={connector} />;
+  }
   const chosen = state.selected.size === 0 ? [] : items.filter((item) => state.selected.has(item.id));
   if (state.tool === "select" && chosen.length === 0) return null;
   const own = typeOfTool(state.tool);
@@ -114,6 +215,11 @@ export function ItemToolbar({ controller, items }: ItemToolbarProps) {
               {SIZE_NAMES[value]}
             </button>
           ))}
+        </div>
+      )}
+      {chosen.length > 1 && (
+        <div role="group" aria-label="Layout" className="item-toolbar-group">
+          <ArrangeMenu count={chosen.length} onPick={(action) => controller.layout(action)} />
         </div>
       )}
       {chosen.length > 0 && (

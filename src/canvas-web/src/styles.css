@@ -2004,6 +2004,34 @@ button {
   box-shadow: 2px 2px 0 rgb(0 0 0 / 12%);
 }
 
+.tool-rail-draw .tool-rail-draw-connector::before {
+  content: "\2933";
+}
+
+.tool-rail-draw .tool-rail-draw-grid::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background-image: radial-gradient(#5b6b8c 1.5px, transparent 1.6px);
+  background-size: 6px 6px;
+}
+
+/* The Arrange menu and the connector label field in the style bars (ADR-0243, ADR-0246). */
+.board .arrange-menu,
+.board .connector-label-field {
+  min-height: 32px;
+  border: 1px solid var(--es-border, #c9ccd3);
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 8px;
+}
+
+.board .connector-label-field {
+  width: 10rem;
+}
+
 /* A draw tool shows a crosshair over the board, whatever cursor PixiJS sets. */
 .canvas-drawing canvas {
   cursor: crosshair !important;

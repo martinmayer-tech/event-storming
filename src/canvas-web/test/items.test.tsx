@@ -432,14 +432,14 @@ describe("0000233 the item editor", () => {
 });
 
 describe("0000233 the rail's Draw tools", () => {
-  it("lists the seven tools with the active one pressed", () => {
+  it("lists the eight tools with the active one pressed", () => {
     const onPick = vi.fn();
     render(<ToolRail kinds={["domain-event"]} onAdd={() => undefined} drawTools={{ active: "pen", onPick }} />);
     const list = screen.getByRole("list", { name: "Draw tools" });
     const names = within(list)
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(names).toEqual(["Select", "Pen", "Highlighter", "Eraser", "Shape", "Text", "Sticky note"]);
+    expect(names).toEqual(["Select", "Pen", "Highlighter", "Eraser", "Shape", "Text", "Sticky note", "Connector"]);
     expect(within(list).getByRole("button", { name: "Pen" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(list).getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(within(list).getByRole("button", { name: "Eraser" }));

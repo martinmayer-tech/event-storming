@@ -128,3 +128,22 @@ describe("REQ-006 AC-4: arrows draw only on screen and only on change", () => {
     expect(near!.clears).toBe(clears);
   });
 });
+
+describe("0000237 REQ-002 AC-2: connectors to items draw styled, labelled, and follow moves", () => {
+  it("draws an elbow with a label between a shape and a sticky, and routes again when the shape moves", async () => {
+    const { addItem, updateItem } = await import("@event-storming/board-model");
+    const session = createSession();
+    const shape = addItem(session.doc, { type: "shape", shape: "rectangle", x: 0, y: 0 });
+    const sticky = addSticky(session.doc, { text: "B", x: 500, y: 300 });
+    addConnector(session.doc, { from: shape.id, to: sticky.id, style: "elbow", label: "sends" });
+    await renderBoard(session);
+    const line = arrows().find((node) => node.label === "connector")!;
+    const label = arrows().find((node) => node.label === "connector-label");
+    expect(label).toBeDefined();
+    const before = JSON.stringify(line.points);
+    await act(async () => {
+      updateItem(session.doc, shape.id, { x: 100, y: 100 });
+    });
+    expect(JSON.stringify(line.points)).not.toBe(before);
+  });
+});
