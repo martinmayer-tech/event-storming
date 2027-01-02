@@ -241,7 +241,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 227 | 0000234-shape-library | A shape library with text inside | People and agents place rectangles, rounded boxes, circles, diamonds, triangles, and arrows in any colour, and type text inside each shape. | shipped | [#288](https://github.com/martinmayer-tech/event-storming/pull/288) |
 | 228 | 0000235-pen-highlighter-eraser | A pen, a highlighter, and an eraser | People draw freehand with a pen or a see-through highlighter, with a finger or a stylus on a phone, and rub strokes out with an eraser. | shipped | [#288](https://github.com/martinmayer-tech/event-storming/pull/288) |
 | 229 | 0000236-text-and-plain-stickies | Free text and plain stickies | People place free text anywhere and plain stickies in any colour, so a retro or a brainstorm needs no EventStorming kind. | shipped | [#288](https://github.com/martinmayer-tech/event-storming/pull/288) |
-| 230 | 0000237-connector-styles | Connectors with elbows, curves, and labels | A connector joins any two items as a straight, elbow, or curved line, with a chosen arrowhead and a label on the line. | planned | - |
+| 230 | 0000237-connector-styles | Connectors with elbows, curves, and labels | A connector joins any two items as a straight, elbow, or curved line, with a chosen arrowhead and a label on the line. | active | - |
 | 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | planned | - |
 | 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | planned | - |
 | 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | planned | - |
@@ -836,3 +836,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-02T08:19:39Z: 0000234-shape-library set to shipped (PR 288 squashed into main, with 0000233).
 - 2027-01-02T08:19:39Z: 0000235-pen-highlighter-eraser set to shipped (PR 288 squashed into main, with 0000233).
 - 2027-01-02T08:19:39Z: 0000236-text-and-plain-stickies set to shipped (PR 288 squashed into main, with 0000233).
+- 2027-01-02T08:20:38Z: 0000237-connector-styles set to active (first planned row).
