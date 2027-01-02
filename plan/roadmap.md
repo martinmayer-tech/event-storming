@@ -236,7 +236,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 222 | 0000229-invite-username | An invited person picks a username | The set-password page from an invite email shows the account email filled in. The invited person picks their own unique username there, with a clear message when it is taken, and still signs in with their email. | shipped | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) |
 | 223 | 0000230-touch-pan | Two fingers move and zoom the board on a phone | On a touch screen, two fingers pan the board by their midpoint and pinch to zoom about it. One finger keeps a marquee for an editor and a pan for a viewer. | shipped | [#285](https://github.com/martinmayer-tech/event-storming/pull/285) |
 | 224 | 0000231-touch-cursor-centre | A touch device shares the centre of its view | On a phone or tablet, others see your cursor at the centre of your view, and never at the point you touch. | active | - |
-| 225 | 0000232-one-name-per-person | One name per person across the board | The username is the name people see in the people list, voice icons, chat, history, and mentions. The first and last name show on the Team page and in a tooltip. | planned | - |
+| 225 | 0000232-one-name-per-person | One name per person across the board | The username is the name people see in the people list, voice icons, chat, history, and mentions. The first and last name show on the Team page and in a tooltip. | active | - |
 | 226 | 0000233-board-items-model | A general item model for the board | Shapes, drawings, images, and text live in one synced item model beside the stickies, with undo, locks, export, and agent routes, so later features build on it. | planned | - |
 | 227 | 0000234-shape-library | A shape library with text inside | People and agents place rectangles, rounded boxes, circles, diamonds, triangles, and arrows in any colour, and type text inside each shape. | planned | - |
 | 228 | 0000235-pen-highlighter-eraser | A pen, a highlighter, and an eraser | People draw freehand with a pen or a see-through highlighter, with a finger or a stylus on a phone, and rub strokes out with an eraser. | planned | - |
@@ -825,3 +825,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-01T15:19:56Z: 0000230-touch-pan set to shipped (PR 285 squashed into main).
 - 2027-01-02T06:18:50Z: the human's twenty-second goal starts after the twenty-first. Added rows 0000231 to 0000266 as planned at orders 224 to 259, in ten bundles that ADR-0237 lists.
 - 2027-01-02T06:19:53Z: 0000231-touch-cursor-centre set to active (first planned row).
+- 2027-01-02T06:23:17Z: 0000232-one-name-per-person set to active (bundle 1, in the pull request of 0000231).
