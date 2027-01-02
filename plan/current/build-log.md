@@ -123,9 +123,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T10:42:27Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T10:50:28Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `481` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -135,3 +135,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Skipped: clean clone test. pnpm is not on this Mac, as in bundles 2 and 3. CI runs the suite from a clean checkout. (2027-01-02T10:42:27Z)
 - Rework: REQ-005 (U1): the security review found that tag names let direction controls through. The rule now matches connector labels. (2027-01-02T10:47:45Z)
 - Docs edit pass: 10 changed docs, 1 cycle, 4 sentences reworded in docs/agent-api.md and docs/agent-mcp.md, prose-check exit 0 (2027-01-02T10:49:48Z)
+- Complete: P3 (2027-01-02T10:50:28Z)
