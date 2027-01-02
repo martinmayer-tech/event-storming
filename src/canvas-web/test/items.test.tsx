@@ -475,6 +475,41 @@ describe("0000233 the page wiring", () => {
     expect(listItems(session.doc)).toEqual([]);
   });
 
+  it("AC-3: a second finger ends a pen stroke through the page listeners, and no stroke lands", async () => {
+    const session = createSession();
+    await renderBoard(session);
+    fireEvent.click(screen.getByRole("button", { name: "Pen" }));
+    const canvas = (kit.app() as unknown as { canvas: HTMLCanvasElement }).canvas;
+    const touch = (name: string, id: number, at: { x: number; y: number }) =>
+      act(() => {
+        canvas.dispatchEvent(new PointerEvent(name, { bubbles: true, pointerId: id, pointerType: "touch", clientX: at.x, clientY: at.y, button: 0 }));
+      });
+    touch("pointerdown", 1, kit.screenOf(0, 0));
+    touch("pointermove", 1, kit.screenOf(30, 0));
+    touch("pointerdown", 2, kit.screenOf(200, 0));
+    touch("pointermove", 1, kit.screenOf(30, 40));
+    touch("pointermove", 2, kit.screenOf(200, 40));
+    touch("pointerup", 1, kit.screenOf(30, 40));
+    touch("pointerup", 2, kit.screenOf(200, 40));
+    expect(listItems(session.doc)).toEqual([]);
+    // The pair panned the view 40 pixels down.
+    expect(kit.layer().y).toBe(kit.screenOf(0, 40).y);
+  });
+
+  it("a click with the Shape tool places a shape and opens its text, which a blur writes", async () => {
+    const session = createSession();
+    await renderBoard(session);
+    fireEvent.click(screen.getByRole("button", { name: "Shape" }));
+    fireEvent.click(within(screen.getByRole("toolbar", { name: "Item style" })).getByRole("button", { name: "Diamond" }));
+    pointer("pointerdown", kit.screenOf(100, 100));
+    pointer("pointerup", kit.screenOf(100, 100));
+    const field = screen.getByRole("textbox", { name: "Item text" });
+    fireEvent.change(field, { target: { value: "Approve?" } });
+    fireEvent.blur(field);
+    expect(listItems(session.doc)[0]).toMatchObject({ type: "shape", shape: "diamond", text: "Approve?" });
+    expect(screen.getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("a viewer gets no Draw tools", async () => {
     const session = createSession({ state: "granted", readOnly: true });
     await renderBoard(session);

@@ -568,10 +568,21 @@ export function listenForItemTools(
     if (event.target !== canvas) return;
     const point = toCanvas(event.clientX, event.clientY);
     if (!point) return;
+    // A press that the items take gets no focus change, so an open item text writes itself here first.
+    const open = document.activeElement;
+    if (open instanceof HTMLTextAreaElement && open.classList.contains("item-editor")) open.blur();
     const taken = controller.down({ ...point, button: event.button, shift: event.shiftKey, pointerType: event.pointerType });
     if (!taken) return;
     active = event.pointerId;
     stop(event);
+    // The lift reaches the page even past the window edge.
+    if (typeof canvas.setPointerCapture === "function") {
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch {
+        // A pointer that has already lifted takes no capture.
+      }
+    }
   };
   const onMove = (event: PointerEvent) => {
     if (active === null || event.pointerId !== active) return;

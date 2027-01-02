@@ -350,6 +350,11 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 - 0000219: in `voice-session.test.ts`, a real sync server carries the `voice` field and the full name (ADR-0239).
 - 0000231: `touch-cursor.test.ts` covers the touch-only test, the touch filter, and the centre of the shown canvas. No unit test drives the scene's listeners, as jsdom has no WebGL. `touch-cursor.spec.ts` covers them in Chromium (ADR-0238).
 - 0000232: `voice-icons.test.ts` covers the username label and its cut. `presence-list.test.tsx` covers the full-name tooltip and the names map (ADR-0239).
+- 0000233: `items.test.tsx` covers these cases (ADR-0240, ADR-0241, ADR-0242):
+  - the item store keeps unchanged objects and never creates the root
+  - the controller draws, erases, places, selects, moves, resizes, locks, and deletes, and a second finger ends a stroke
+  - the item layer redraws only a changed item and culls, and the toolbar, the editor, and the rail's Draw tools
+  - the page wiring on the PixiJS fake: a pen drag, a two-finger pan with the pen on, and a placed shape with its text
 - 0000220: the fake chat of `fakeProximity.ts` holds `speaking`, `level`, and `face` of SDK 0.90.0. The panel, space, and voice tests map `contract-mismatch` to its plain text, and a new `person.facing` turns an icon (ADR-0219).
 - 0000221: `mic-state.test.ts` covers the indicator's states, words, announcements, and ring level. `mic-indicator.test.tsx` joins, mutes, unmutes, leaves, and retries a stopped microphone through a fake chat (ADR-0222).
 - 0000222: `voice-cues.test.ts` uses a fake AudioContext and a fake clock. It covers these cases (ADR-0223):
