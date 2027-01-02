@@ -46,7 +46,10 @@ import {
   type ReactionPill,
 } from "./badgeLook";
 import { REACTION_MARKS } from "./reactionMarks";
+import { ROUTE_CORRIDOR, connectorRoute, headWings, type RoutePoint } from "../connectorRoute";
 import {
+  ARROWHEAD_LENGTH,
+  ARROWHEAD_SPREAD,
   BOARD_COLOUR,
   CONNECTOR_ALPHA,
   CONNECTOR_COLOUR,
@@ -73,7 +76,6 @@ import {
   RESTING_SHADOW,
   SHADOW_COLOUR,
   STRUCTURE_FONT_SIZE,
-  connectorPath,
   type Box,
 } from "./boardLook";
 import {
@@ -529,11 +531,35 @@ function pivotalMarkup(x: number, area: Box): string {
   );
 }
 
-function connectorMarkup(from: Box, to: Box): string {
-  const { start, end, left, right } = connectorPath(from, to);
+/** The look of a connector label: the text size, and the pill behind it (ADR-0243). */
+export const CONNECTOR_LABEL_FONT_SIZE = 13;
+const CONNECTOR_LABEL_PAD = 6;
+
+/** A connector's route, heads, and label (ADR-0243, ADR-0244). */
+function connectorMarkup(connector: Connector, from: Box, to: Box, obstacles: readonly Box[]): string {
+  const route = connectorRoute(from, to, connector, obstacles);
+  const [first, ...rest] = route.points as [RoutePoint, ...RoutePoint[]];
+  const line = route.curve
+    ? `M${n(first.x)} ${n(first.y)}C${rest.map((p) => `${n(p.x)} ${n(p.y)}`).join(" ")}`
+    : `M${n(first.x)} ${n(first.y)}${rest.map((p) => `L${n(p.x)} ${n(p.y)}`).join("")}`;
+  const heads = route.heads
+    .map((head) => {
+      const [left, right] = headWings(head, ARROWHEAD_LENGTH, ARROWHEAD_SPREAD);
+      return `M${n(left.x)} ${n(left.y)}L${n(head.at.x)} ${n(head.at.y)}L${n(right.x)} ${n(right.y)}`;
+    })
+    .join("");
+  let label = "";
+  if (connector.label) {
+    const width = [...connector.label].length * CONNECTOR_LABEL_FONT_SIZE * 0.58 + CONNECTOR_LABEL_PAD * 2;
+    const height = CONNECTOR_LABEL_FONT_SIZE + CONNECTOR_LABEL_PAD;
+    label =
+      `<rect class="connector-label" x="${n(route.label.x - width / 2)}" y="${n(route.label.y - height / 2)}" width="${n(width)}" height="${n(height)}" rx="${n(height / 2)}" fill="#ffffff" stroke="${CONNECTOR_COLOUR}" stroke-opacity="0.35"/>` +
+      `<text x="${n(route.label.x)}" y="${n(route.label.y)}" font-family="${STICKY_FONT_FAMILY}" font-size="${CONNECTOR_LABEL_FONT_SIZE}" fill="${CONNECTOR_COLOUR}" text-anchor="middle" dominant-baseline="central">${xmlText(connector.label)}</text>`;
+  }
   return (
-    `<path class="connector" d="M${n(start.x)} ${n(start.y)}L${n(end.x)} ${n(end.y)}M${n(left.x)} ${n(left.y)}L${n(end.x)} ${n(end.y)}L${n(right.x)} ${n(right.y)}" ` +
-    `fill="none" stroke="${CONNECTOR_COLOUR}" stroke-opacity="${CONNECTOR_ALPHA}" stroke-width="${CONNECTOR_WIDTH}"/>`
+    `<path class="connector" d="${line}${heads}" ` +
+    `fill="none" stroke="${CONNECTOR_COLOUR}" stroke-opacity="${CONNECTOR_ALPHA}" stroke-width="${CONNECTOR_WIDTH}"/>` +
+    label
   );
 }
 
@@ -660,11 +686,21 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
   // The arrows lie over the shadows and under the stickies.
   if (include.connectors) {
     const drawn = new Set(shown.map((sticky) => sticky.id));
+    // A connector end may name an item (ADR-0243). A picture of chosen stickies leaves those out.
+    const ends = new Map(boxes);
+    if (only === null) for (const item of input.items ?? []) ends.set(item.id, itemBox(item));
+    let obstacles: Box[] | null = null;
     for (const connector of input.connectors ?? []) {
       if (only !== null && !(drawn.has(connector.from) && drawn.has(connector.to))) continue;
-      const from = boxes.get(connector.from);
-      const to = boxes.get(connector.to);
-      if (from && to && overlaps(union([from, to])!, part)) layers.push(connectorMarkup(from, to));
+      const from = ends.get(connector.from);
+      const to = ends.get(connector.to);
+      if (!from || !to || !overlaps(grow(union([from, to])!, ROUTE_CORRIDOR), part)) continue;
+      if (connector.style === "elbow" && obstacles === null) {
+        // Strokes lie over other things, so an elbow goes around stickies and the other items only (ADR-0244).
+        obstacles = [...boxes.values(), ...(only === null ? (input.items ?? []).filter((item) => item.type !== "stroke").map(itemBox) : [])];
+      }
+      const others = connector.style === "elbow" ? obstacles!.filter((box) => box !== from && box !== to) : [];
+      layers.push(connectorMarkup(connector, from, to, others));
     }
   }
   for (const sticky of shown) {

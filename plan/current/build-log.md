@@ -85,3 +85,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2027-01-02T08:31:42Z)
 - Tests run: REQ-001: board-model test/connector-styles.test.ts and the board-model suite, 35 files, 610 passed (2027-01-02T08:31:42Z)
 - Done: U1 (code, inline, none, 2027-01-02T08:31:42Z)
+- RED: U2 (2027-01-02T08:34:40Z)
+- GREEN: U2 (2027-01-02T08:36:01Z)
+- Tests run: REQ-002, REQ-005: board-model test/connector-route.test.ts, test/layout.test.ts, and the board-model suite, 37 files, 625 passed (2027-01-02T08:36:01Z)
+- Done: U2 (code, inline, none, 2027-01-02T08:36:01Z)

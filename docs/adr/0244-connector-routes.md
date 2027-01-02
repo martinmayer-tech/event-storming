@@ -36,6 +36,7 @@ The agent chose option 2 for where the route lives and option 2 for the router.
 - A curved route is one cubic Bezier curve. It leaves and enters each box at the side facing the other box.
 - An elbow route leaves from the middle of one side of the start box and enters the middle of one side of the end box. A* searches from all four sides to all four sides.
 - The grid takes the edges of each obstacle grown by 16 pixels, plus the side ports. An obstacle is any sticky or item, other than the two ends, that meets the corridor around the two ends grown by 200 pixels. The nearest 60 count.
+- Strokes don't count as obstacles, since pen marks lie over other things.
 - Each bend costs 40 pixels of length. When no path exists, the route falls back to a plain three-segment elbow.
 - The page routes an elbow again when an end moves, or when a moving sticky or item meets its corridor.
 
