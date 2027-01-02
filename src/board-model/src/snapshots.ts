@@ -4,6 +4,7 @@ import { MOVES_ROOT } from "./batchMoves";
 import type { BoardImageInput } from "./image/boardSvg";
 import type { PillInput } from "./image/badgeLook";
 import { CANVAS_ROOT, STICKIES_ROOT, listStickies, nameOf, normaliseCanvasName, type Sticky } from "./index";
+import { ITEMS_ROOT, listItems } from "./items";
 import { reactionTally } from "./reactions";
 import { REACTIONS_ROOT, VOTES_ROOT, WORKSHOP_ROOTS, WORKSHOP_STEPS, peopleOf, reactionsHidden, readWorkshop, type WorkshopStep } from "./workshop";
 
@@ -27,7 +28,7 @@ export const MOVE_TOLERANCE = 1;
  */
 function emptyBoard(): Y.Doc {
   const doc = new Y.Doc();
-  for (const root of [STICKIES_ROOT, CANVAS_ROOT, LANES_ROOT, FRAMES_ROOT, CONNECTORS_ROOT, MOVES_ROOT, ...WORKSHOP_ROOTS]) doc.getMap(root);
+  for (const root of [STICKIES_ROOT, CANVAS_ROOT, LANES_ROOT, FRAMES_ROOT, CONNECTORS_ROOT, ITEMS_ROOT, MOVES_ROOT, ...WORKSHOP_ROOTS]) doc.getMap(root);
   return doc;
 }
 
@@ -97,6 +98,7 @@ export function boardImageInputOf(doc: Y.Doc): BoardImageInput {
     lanes: listLanes(doc),
     frames: listFrames(doc),
     connectors: listConnectors(doc),
+    items: listItems(doc),
     authorNames: peopleOf(doc),
     reactions: imageReactionsOf(doc),
   };
