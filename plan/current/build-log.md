@@ -109,7 +109,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U7 (2027-01-02T12:23:57Z)
 - Done: U7 (content, inline, none, 2027-01-02T12:23:58Z)
 - Tests run: living docs: docs-check ship ok over 267 files (2027-01-02T12:23:58Z)
-- Tests run: full suite: 3,293 passed, 1 failed, 139 skipped. The coverage count guard found stale totals in four coverage docs (2027-01-02T12:29:05Z)
+- Tests run: full suite: 3,223 passed, 1 failed, 139 skipped. The coverage count guard found stale totals in four coverage docs (2027-01-02T12:29:05Z)
 - Rework: REQ-001 (U7): the coverage docs now count the new test files (2027-01-02T12:29:05Z)
 - Tests run: src/e2e repo tests: 309 passed (2027-01-02T12:29:05Z)
 - Tests run: version and repo tests after the 0.69.0 bump: sync-server version 4, src/e2e repo 309, agent-mcp 339 passed (2027-01-02T12:31:56Z)
@@ -120,9 +120,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T12:37:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T12:38:12Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `69` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `1` |
@@ -131,3 +131,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Skipped: clean clone test. pnpm is not on this Mac, as in bundles 2 to 4. CI runs the suite from a clean checkout. (2027-01-02T12:37:03Z)
 - Docs edit pass: 14 changed docs, 1 cycle, 27 sentences reworded in deploy/server/README.md, docs/agent-api.md, and ADR-0251 to ADR-0255, prose-check exit 0 (2027-01-02T12:37:03Z)
+- Complete: P3 (2027-01-02T12:38:12Z)

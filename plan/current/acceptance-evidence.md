@@ -12,7 +12,7 @@ summary: "The checks, security findings, and execution evidence behind the accep
 | Semantic coverage | 18 of 18 criteria have a test named by requirement id |
 | Lint | `eslint .` passes |
 | Types | `tsc` passes in all five packages |
-| Tests | 3,294 passed, 0 failed, 139 skipped for PostgreSQL and Keycloak, after one fix to the coverage counts |
+| Tests | 3,224 passed, 0 failed, 139 skipped for PostgreSQL and Keycloak. The first run failed the coverage count guard, and its fix reran the e2e repo tests |
 | PostgreSQL | sync-server ran 863 tests on a throwaway PostgreSQL, 0 failed |
 | Browser specs | 5 bundle tests and 15 older tests passed in Chromium |
 | Archetype gates | None installed |
