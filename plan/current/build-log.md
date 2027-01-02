@@ -106,3 +106,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6 (code, inline, none, 2027-01-02T12:21:47Z)
 - Tests run: REQ-001 to REQ-005: src/e2e/tests/rich-content.spec.ts with items, connectors-snapping, navigation-organisation, edit-in-place, and board-chrome, 20 passed in Chromium on a throwaway stack. Keycloak ran on 18080, the sync server on 1240, and the preview on 5180. This Mac lacks Firefox and WebKit builds, so CI runs them. (2027-01-02T12:21:47Z)
 - RED: U7 (2027-01-02T12:22:20Z)
+- GREEN: U7 (2027-01-02T12:23:57Z)
+- Done: U7 (content, inline, none, 2027-01-02T12:23:58Z)
+- Tests run: living docs: docs-check ship ok over 267 files (2027-01-02T12:23:58Z)
