@@ -35,3 +35,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: not run locally. The human asked for targeted local specs only (batch before CI). Main CI on 059c8f1f sets the baseline. (2027-01-02T11:28:06Z)
+- Track: full. Items gain four types, a new table stores files, and the server fetches link previews. (2027-01-02T11:28:06Z)
+- Backlog pickup: 0000267 left for bundle 10 (0000265). 0000268 left open. 0000269 left open, as the supervisor allows a reopen for a CI fix. (2027-01-02T11:28:06Z)
+- Self-check, behaviour: people and agents format item text, place images, files, link cards, and tables, and paste lines as stickies. (2027-01-02T11:28:06Z)
+- Self-check, acceptance: unit tests for the markup, file checks, SSRF guard, table rules, and line grid. REST, MCP, and scene tests. A Playwright spec on three browsers and a phone viewport. (2027-01-02T11:28:06Z)
+- Version: 0.69.0, a minor bump from 0.68.0. (2027-01-02T11:28:06Z)
+- Scope Lock (happy path): a person pastes three lines, an image, and a web address. A second page sees three stickies, the image, and a link card [source: agent] (2027-01-02T11:28:06Z)
+- Scope Lock (first-run path): a board with no new item types opens as before, and plain text draws as before [source: agent] (2027-01-02T11:28:06Z)
+- Scope Lock (error path): the server refuses an HTML file as an image, a file over 10 MB, and a private address [source: agent] (2027-01-02T11:28:14Z)
+- Scope Lock (cross-session continuity): files live in PostgreSQL and items in the document, so each page draws one board [source: agent] (2027-01-02T11:28:14Z)
+- Scope Lock complete. All four scenario paths captured. (2027-01-02T11:28:14Z)
+- Design confirmed: agent (2027-01-02T11:29:42Z)
