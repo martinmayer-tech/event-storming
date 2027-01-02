@@ -72,9 +72,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T08:28:49Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T09:16:02Z` |
+| Wall clock | `47` |
+| Wall clock (s) | `2833` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -116,3 +116,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-002 (U2): the full run found a type error in the route test and a lint error on the label pattern. Both now pass. (2027-01-02T09:15:17Z)
 - Tests run: full suite: 3126 passed, 0 failed. Lint and types pass. (2027-01-02T09:15:17Z)
 - Full suite parts: board-model 625, sync-server 713 with 138 skipped, agent-mcp 333, canvas-web 1146, e2e units 309. Each package ran through npx. (2027-01-02T09:15:22Z)
+- Board: the app board gained 8 stickies for bundle 3, each marked (not live). (2027-01-02T09:16:02Z)
+- Complete: P2 (2027-01-02T09:16:02Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T09:16:02Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
