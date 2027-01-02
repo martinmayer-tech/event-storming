@@ -1,7 +1,7 @@
 ---
 title: "ADR 0243: Connector styles, arrowheads, and labels between any two items"
 summary: "Connectors gain optional style, arrow, and label fields, and an end may be a sticky or an item. An old connector reads as a straight arrow, so no stored data changes."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0245: Snapping to edges, centres, and the grid, with guide lines"
 summary: "A drag of stickies or items snaps the moving box to the edges and centres of nearby stickies and items within 6 screen pixels and draws a guide. Grid snapping is a toggle. Alt turns snapping off for one drag."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

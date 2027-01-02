@@ -1,7 +1,7 @@
 ---
 title: "ADR 0246: Align, distribute, and tidy a selection in one step"
 summary: "Nine layout actions share one pure function in board-model. The selection bar and the item toolbar offer them, and a REST route and an MCP tool apply them to any stickies and items in one transaction."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---

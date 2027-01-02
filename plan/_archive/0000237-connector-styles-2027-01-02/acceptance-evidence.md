@@ -15,7 +15,7 @@ summary: "The checks, security findings, and execution evidence behind the accep
 | Tests | 3126 passed, 0 failed, 138 skipped for PostgreSQL |
 | Browser specs | 4 new and 21 older tests passed in Chromium |
 
-Self-corrections: 4, each in a `Rework:` line of the build log.
+Self-corrections: 2, each in a `Rework:` line of the build log.
 
 ## Security
 

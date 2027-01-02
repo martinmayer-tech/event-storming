@@ -1,7 +1,7 @@
 ---
 title: "ADR 0244: One route function for straight, elbow, and curved connectors"
 summary: "board-model works out each route from the end boxes and the boxes near them. Elbows run A* on a grid of nearby item edges with a cost per bend. The page and the board image share the function, and no route is stored."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---
