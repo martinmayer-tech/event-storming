@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 650 |
+| Unit | 665 |
 | Integration | 0 |
 | End-to-end | 0 |
 

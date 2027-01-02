@@ -109,3 +109,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U7 (2027-01-02T12:23:57Z)
 - Done: U7 (content, inline, none, 2027-01-02T12:23:58Z)
 - Tests run: living docs: docs-check ship ok over 267 files (2027-01-02T12:23:58Z)
+- Tests run: full suite: 3,293 passed, 1 failed, 139 skipped. The coverage count guard found stale totals in four coverage docs (2027-01-02T12:29:05Z)
+- Rework: REQ-001 (U7): the coverage docs now count the new test files (2027-01-02T12:29:05Z)
+- Tests run: src/e2e repo tests: 309 passed (2027-01-02T12:29:05Z)
