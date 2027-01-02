@@ -1,4 +1,6 @@
 import { STICKY_KINDS, type Sticky, type StickyKind } from "@event-storming/board-model";
+import type { LayoutAction } from "@event-storming/board-model";
+import { ArrangeMenu } from "./ArrangeMenu";
 import { IconButton } from "./IconButton";
 import { KindPicker } from "./KindPicker";
 
@@ -16,6 +18,8 @@ type SelectionBarProps = {
    * first selected to the second, and "joined" offers to remove the connector. Absent, the bar offers neither.
    */
   connection?: { state: "none" | "joined"; from: Sticky; to: Sticky; onConnect(): void; onDisconnect(): void };
+  /** Lines the selection up as one undo step (ADR-0246). Absent for a viewer. */
+  onArrange?(action: LayoutAction): void;
 };
 
 /** A sticky's text for a button name, or its kind when the text is empty. */
@@ -28,7 +32,7 @@ function nameOf(sticky: Sticky): string {
  * The bar that acts on a selection of two or more stickies (ADR-0189). It shows the count, the kind
  * picker of ADR-0188, and icon buttons for Duplicate, Delete, and Clear selection.
  */
-export function SelectionBar({ stickies, formatKinds, onKind, onDuplicate, onDelete, onClear, connection }: SelectionBarProps) {
+export function SelectionBar({ stickies, formatKinds, onKind, onDuplicate, onDelete, onClear, connection, onArrange }: SelectionBarProps) {
   const count = stickies.length;
   const own = new Set(stickies.map((sticky) => sticky.kind));
   const kinds = STICKY_KINDS.filter((kind) => formatKinds.includes(kind) || own.has(kind));
@@ -58,6 +62,7 @@ export function SelectionBar({ stickies, formatKinds, onKind, onDuplicate, onDel
       {connection?.state === "joined" && (
         <IconButton icon="disconnect" label="Remove the connector" onClick={connection.onDisconnect} />
       )}
+      {onArrange && <ArrangeMenu count={count} onPick={onArrange} />}
       <IconButton icon="copy" label={`Duplicate ${count} stickies`} onClick={onDuplicate} />
       <IconButton icon="bin" tone="danger" label={`Delete ${count} stickies`} onClick={onDelete} />
       <IconButton icon="close" label="Clear selection" onClick={onClear} />

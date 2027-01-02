@@ -182,7 +182,10 @@ describe("REQ-002 AC-2 to AC-4: board object routes", () => {
     const connector = (await created.json()) as { id: string };
     expect(await (await call("GET", `${base}/connectors`, editor)).json()).toEqual([expect.objectContaining({ from: a, to: b })]);
     const bad = await call("POST", `${base}/connectors`, editor, { from: a, to: UNKNOWN });
-    expect({ status: bad.status, body: await bad.json() }).toEqual({ status: 400, body: { error: "invalid-connector" } });
+    expect({ status: bad.status, body: await bad.json() }).toEqual({
+      status: 400,
+      body: { error: "invalid-connector", reason: "A connector needs two stickies or items of the canvas" },
+    });
     expect((await call("DELETE", `${base}/connectors/${connector.id}`, editor)).status).toBe(204);
     await call("POST", `${base}/connectors`, editor, { from: a, to: b });
     expect(await waitFor(() => listConnectors(doc).length === 1)).toBe(true);

@@ -183,10 +183,13 @@ test.describe("0000173 board objects", () => {
       await closeStickiesButton(page).click();
       // The title bar runs the full width, and its right end lies clear of the stickies.
       const start = onScreen(box, { x: frame.x + FRAME.width - 80, y: frame.y - FRAME.title / 2 });
+      // Alt turns snapping off, so the frame moves by the pointer's distance exactly (ADR-0245).
+      await page.keyboard.down("Alt");
       await page.mouse.move(start.x, start.y);
       await page.mouse.down();
       await page.mouse.move(start.x + 40, start.y + 30, { steps: 6 });
       await page.mouse.up();
+      await page.keyboard.up("Alt");
       await openStickies(page);
       await expect(page.getByRole("button", { name: "Undo move" })).toBeVisible();
       expect(await readPosition(page, "Domain event: Order shipped")).toEqual({ x: frame.x + 80, y: frame.y + 70 });

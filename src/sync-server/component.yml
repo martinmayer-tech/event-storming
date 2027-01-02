@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000233-board-items-model"
-version: "0.52.0"
+feature: "0000237-connector-styles"
+version: "0.53.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -57,6 +57,7 @@ responsibilities:
   - "Serve GET /report, the wrap-up report as Markdown or CSV from the shared board-model builder, to any member or token (ADR-0208)"
   - "Store up to 50 board snapshots of at most 8 MiB per canvas in PostgreSQL or memory, save one at each workshop step change, and serve the snapshot routes with a picture, a report, a canvas file, and a comparison (ADR-0210)"
   - "Check each changed item and the 20,000 item cap, and serve the four item routes (ADR-0240)"
+  - "Check the connector style, heads, and label, and serve the connector patch route and the layout route (ADR-0243, ADR-0246)"
 
 exceptions:
   - "Rendering the live board, apart from the board image of ADR-0203"

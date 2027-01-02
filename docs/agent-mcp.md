@@ -229,7 +229,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 55 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 57 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -266,7 +266,9 @@ The server lists 55 tools. Each tool input holds a JSON Schema that the host sho
 | `update_frame` | `{ id, name?, x?, y?, width?, height? }` | The frame after the edit | `PATCH /api/v1/canvases/{canvasId}/frames/{frameId}` |
 | `delete_frame` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/frames/{frameId}` |
 | `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
-| `add_connector` | `{ from, to }` | The stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
+| `add_connector` | `{ from, to, style?, arrow?, label? }`, where each end is a sticky or an item | The stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
+| `update_connector` | `{ id, style?, arrow?, label? }` with at least one field | The connector after the edit | `PATCH /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
+| `layout_items` | `{ ids, action }`, 2 to 500 sticky or item ids and one of nine layout actions | `{ moved }` | `POST /api/v1/canvases/{canvasId}/layout` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `list_items` | none | `{ items }`, bottom to top by `z` | `GET /api/v1/canvases/{canvasId}/items` |
 | `add_item` | `{ type, x, y, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize? }` | The stored item | `POST /api/v1/canvases/{canvasId}/items` |

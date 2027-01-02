@@ -5,6 +5,9 @@ import {
   DEFAULT_LANE_HEIGHT,
   MAX_OBJECT_SIZE,
   addConnector,
+  applyLayout,
+  LAYOUT_LABELS,
+  type LayoutAction,
   addFrame,
   addLane,
   arrangeBoard,
@@ -35,10 +38,13 @@ import {
   type AgentBatchInfo,
   setFormat,
   updateSticky,
+  type Connector,
   type Sticky,
   type StickyKind,
   type StickyPatch,
+  listConnectors,
   listItems,
+  listStickies,
   type Item,
 } from "@event-storming/board-model";
 import { AuthorTag } from "./AuthorTag";
@@ -183,6 +189,26 @@ const DENIAL_MESSAGES: Record<DenialReason, string> = {
 
 // The connected label stays exactly "Connected". Browser tests wait for that text.
 // The status line keeps these words, and the mark beside it changes shape, so colour is not the only cue.
+/** The browser key that keeps the grid snap choice (ADR-0245). */
+const SNAP_GRID_KEY = "es-snap-grid";
+
+function readSnapGrid(): boolean {
+  try {
+    return window.localStorage.getItem(SNAP_GRID_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSnapGrid(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(SNAP_GRID_KEY, "1");
+    else window.localStorage.removeItem(SNAP_GRID_KEY);
+  } catch {
+    // A browser that refuses storage keeps the choice for this page only.
+  }
+}
+
 const STATUS_LABELS: Record<ConnectionStatus, string> = {
   connected: "Connected",
   reconnecting: "Reconnecting",
@@ -324,6 +350,8 @@ export function CanvasPage({
         step: (name, ids, write) => itemPage.current.step(name, ids, write),
         canEdit: () => itemPage.current.canEdit(),
         onSelectItems: () => itemPage.current.onSelectItems(),
+        loadSnapGrid: () => readSnapGrid(),
+        saveSnapGrid: (on) => writeSnapGrid(on),
       }),
     [session.doc],
   );
@@ -755,6 +783,16 @@ export function CanvasPage({
     const first = getSticky(session.doc, ids[0]!);
     const second = getSticky(session.doc, ids[1]!);
     return first && second ? [first, second] : null;
+  }
+
+  /** Lines up the selected stickies as one undo step (ADR-0246). */
+  function arrangeGroup(group: readonly Sticky[], action: LayoutAction): void {
+    const ids = group.map((sticky) => sticky.id);
+    let moved = 0;
+    deletes.step("arrange", ids, () => {
+      moved = applyLayout(session.doc, ids, action).length;
+    });
+    setLiveMessage(moved > 0 ? `${LAYOUT_LABELS[action]}: moved ${moved} stickies` : "The stickies already sit that way");
   }
 
   /** Connects the first selected sticky to the second as one undo step (ADR-0190). */
@@ -1264,6 +1302,12 @@ export function CanvasPage({
     itemTools.setTool("select");
     itemTools.clearSelection();
   }, [readOnly, itemTools]);
+  // A selected connector that leaves, here or in another client, leaves the selection (ADR-0243).
+  useEffect(() => {
+    if (itemState.connector === null) return;
+    const present = new Set(connectors.map((connector) => connector.id));
+    itemTools.pruneConnector((id) => present.has(id));
+  }, [connectors, itemState.connector, itemTools]);
   // A selected item that leaves, here or in another client, leaves the selection and closes its text.
   useEffect(() => {
     if (itemState.selected.size === 0 && itemState.editing === null) return;
@@ -1273,10 +1317,14 @@ export function CanvasPage({
   // A browser spec reads the items with ?hooks=1 (0000233). The page adds nothing without it.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("hooks") !== "1") return;
-    const hooks = window as unknown as { __boardItems?: () => Item[] };
+    const hooks = window as unknown as { __boardItems?: () => Item[]; __boardConnectors?: () => Connector[]; __boardStickies?: () => Sticky[] };
     hooks.__boardItems = () => listItems(session.doc);
+    hooks.__boardConnectors = () => listConnectors(session.doc);
+    hooks.__boardStickies = () => listStickies(session.doc);
     return () => {
       delete hooks.__boardItems;
+      delete hooks.__boardConnectors;
+      delete hooks.__boardStickies;
     };
   }, [session.doc]);
 
@@ -1531,7 +1579,11 @@ export function CanvasPage({
             highlight={empty ? "domain-event" : undefined}
             onAdd={createAtCentre}
             structure={{ onLane: addLaneAtCentre, onFrame: addFrameAtCentre, onLabel: () => createAtCentre("label") }}
-            drawTools={{ active: itemState.tool, onPick: itemTools.setTool }}
+            drawTools={{
+              active: itemState.tool,
+              onPick: itemTools.setTool,
+              snapGrid: { on: itemState.snapGrid, onToggle: () => itemTools.setSnapGrid(!itemState.snapGrid) },
+            }}
           />
         )}
         <StickyScene
@@ -1636,7 +1688,7 @@ export function CanvasPage({
             )
           }
         />
-        {!readOnly && <ItemToolbar controller={itemTools} items={items} />}
+        {!readOnly && <ItemToolbar controller={itemTools} items={items} connectors={connectors} />}
         {group.length > 1 && (
           <SelectionBar
             stickies={group}
@@ -1645,6 +1697,7 @@ export function CanvasPage({
             onDuplicate={duplicateGroup}
             onDelete={deleteGroup}
             connection={connectionOf(group)}
+            {...(readOnly ? {} : { onArrange: (action: LayoutAction) => arrangeGroup(group, action) })}
             onClear={() => {
               clearSelection();
               regionRef.current?.focus();

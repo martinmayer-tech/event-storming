@@ -8,6 +8,7 @@ import {
   grammarLine,
   type Connector,
   type Frame,
+  type Item,
   type Lane,
   type Sticky,
   type StickyKind,
@@ -62,6 +63,8 @@ export interface BoardSnapshot {
   lanes: Lane[];
   frames: Frame[];
   connectors: Connector[];
+  /** The items, which a connector end may name (ADR-0243). An older snapshot holds none. */
+  items?: Item[];
   workshop: SummaryWorkshop | null;
 }
 
@@ -75,13 +78,14 @@ export interface SummaryOptions {
 /** Reads the open board through the API client. Rejects with the client's ApiError, such as `400 no-board`. */
 export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
   const get = (path: string) => client.request("GET", path);
-  const [name, format, stickies, lanes, frames, connectors, workshop] = await Promise.all([
+  const [name, format, stickies, lanes, frames, connectors, items, workshop] = await Promise.all([
     get("/name"),
     get("/format"),
     get("/stickies"),
     get("/lanes"),
     get("/frames"),
     get("/connectors"),
+    get("/items"),
     get("/workshop"),
   ]);
   return {
@@ -91,6 +95,7 @@ export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
     lanes: (lanes as Lane[] | undefined) ?? [],
     frames: (frames as Frame[] | undefined) ?? [],
     connectors: (connectors as Connector[] | undefined) ?? [],
+    items: (items as Item[] | undefined) ?? [],
     workshop: (workshop as SummaryWorkshop | undefined) ?? null,
   };
 }
@@ -263,9 +268,14 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
   lines.push(`Frames: ${board.frames.length}`);
   for (const frame of board.frames) lines.push(`  - ${shortId(frame.id)} "${clean(frame.name)}"`);
   lines.push(`Connectors: ${board.connectors.length}`);
-  const end = (stickyId: string) => {
-    const sticky = byId.get(stickyId);
-    return sticky ? `"${clean(sticky.text, SUMMARY_END_CHARS)}"` : `(gone ${shortId(stickyId)})`;
+  // An end may name an item (ADR-0243). An item with text shows it, and one without shows its shape or type.
+  const items = new Map((board.items ?? []).map((item) => [item.id, item]));
+  const end = (endId: string) => {
+    const sticky = byId.get(endId);
+    if (sticky) return `"${clean(sticky.text, SUMMARY_END_CHARS)}"`;
+    const item = items.get(endId);
+    if (!item) return `(gone ${shortId(endId)})`;
+    return item.text ? `item "${clean(item.text, SUMMARY_END_CHARS)}"` : `(${item.shape ?? item.type} ${shortId(endId)})`;
   };
   for (const connector of board.connectors) lines.push(`  - ${end(connector.from)} -> ${end(connector.to)}`);
 

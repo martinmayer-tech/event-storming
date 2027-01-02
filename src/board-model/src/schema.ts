@@ -21,7 +21,12 @@ import {
   isObjectName,
   isObjectSize,
   normaliseObjectName,
+  isConnectorArrow,
+  isConnectorLabel,
+  isConnectorStyle,
+  normaliseConnectorLabel,
   type ConnectorInput,
+  type ConnectorPatch,
   type FrameInput,
   type FramePatch,
   type LaneInput,
@@ -461,15 +466,25 @@ const OPTIONAL_OBJECT_RULES: Readonly<Record<string, FieldRule>> = {
   author: (value) => (isSubject(value) ? null : "author is not a subject"),
 };
 
-/** Checks one lane, frame, or connector map against its key. Every field is required. */
+/** The fields one root's entries may hold beside the required ones (ADR-0243). */
+const OPTIONAL_ROOT_RULES: Readonly<Record<string, Readonly<Record<string, FieldRule>>>> = {
+  connectors: {
+    style: (value) => (isConnectorStyle(value) ? null : "style is not straight, elbow, or curved"),
+    arrow: (value) => (isConnectorArrow(value) ? null : "arrow is not end, start, both, or none"),
+    label: (value) => (isConnectorLabel(value) ? null : "label breaks the label rules"),
+  },
+};
+
+/** Checks one lane, frame, or connector map against its key. Every field of OBJECT_RULES is required. */
 export function checkObjectValue(root: string, key: string, value: unknown): string | null {
   const rules = OBJECT_RULES[root];
   if (rules === undefined) return `root ${root.slice(0, 64)} holds no board objects`;
   if (!(value instanceof Y.Map)) return "entry is not a map";
   if (!UUID_PATTERN.test(key)) return "entry key is not a UUID";
   if (value.get("id") !== key) return "entry id differs from its key";
+  const optional = { ...OPTIONAL_OBJECT_RULES, ...(OPTIONAL_ROOT_RULES[root] ?? {}) };
   for (const field of value.keys()) {
-    if (field !== "id" && !(field in rules) && !(field in OPTIONAL_OBJECT_RULES)) {
+    if (field !== "id" && !(field in rules) && !(field in optional)) {
       return `field ${field.slice(0, 64)} is not part of the entry`;
     }
   }
@@ -480,7 +495,7 @@ export function checkObjectValue(root: string, key: string, value: unknown): str
     const reason = rule(value.get(field));
     if (reason !== null) return reason;
   }
-  for (const [field, rule] of Object.entries(OPTIONAL_OBJECT_RULES)) {
+  for (const [field, rule] of Object.entries(optional)) {
     if (!value.has(field)) continue;
     const reason = rule(value.get(field));
     if (reason !== null) return reason;
@@ -569,14 +584,40 @@ export function parseFramePatch(body: unknown): FramePatch {
   return readObjectFields(readObjectBody(body, FRAME_FIELDS, true), []) as FramePatch;
 }
 
-/** Parses a connector body: two sticky ids, in lower case. */
+/** Reads the optional style, arrow, and label of a connector body (ADR-0243). A label comes back trimmed. */
+function readConnectorLook(fields: Record<string, unknown>): ConnectorPatch {
+  const out: ConnectorPatch = {};
+  if ("style" in fields) {
+    if (!isConnectorStyle(fields.style)) throw new StickyInputError("style is not straight, elbow, or curved");
+    out.style = fields.style;
+  }
+  if ("arrow" in fields) {
+    if (!isConnectorArrow(fields.arrow)) throw new StickyInputError("arrow is not end, start, both, or none");
+    out.arrow = fields.arrow;
+  }
+  if ("label" in fields) {
+    const label = normaliseConnectorLabel(fields.label);
+    if (label === null) throw new StickyInputError("label is not 0 to 120 code points of plain text");
+    out.label = label;
+  }
+  return out;
+}
+
+/** Parses a connector body: two sticky or item ids, in lower case, and an optional style, arrow, and label. */
 export function parseConnectorInput(body: unknown): ConnectorInput {
-  const fields = readObjectBody(body, ["from", "to"], false);
+  const fields = readObjectBody(body, ["from", "to", "style", "arrow", "label"], false);
   for (const name of ["from", "to"] as const) {
     const value = fields[name];
     if (typeof value !== "string" || !UUID_PATTERN.test(value)) throw new StickyInputError(`${name} is not a sticky id`);
   }
-  return { from: (fields.from as string).toLowerCase(), to: (fields.to as string).toLowerCase() };
+  const look = readConnectorLook(fields);
+  if (look.label === "") delete look.label;
+  return { from: (fields.from as string).toLowerCase(), to: (fields.to as string).toLowerCase(), ...look };
+}
+
+/** Parses a connector patch: a style, an arrow, or a label. An empty label removes it. */
+export function parseConnectorPatch(body: unknown): ConnectorPatch {
+  return readConnectorLook(readObjectBody(body, ["style", "arrow", "label"], true));
 }
 
 /** The keys the workshop root may hold, and how each is checked (ADR-0191). */

@@ -51,7 +51,9 @@ describe("REQ-003: board object tools on a real sync server", () => {
     expect((await mcp.call("list_connectors")).structuredContent).toEqual({
       connectors: [expect.objectContaining({ id: connector.id, from: a.id, to: b.id })],
     });
-    expect(resultText(await mcp.call("add_connector", { from: a.id, to: a.id }))).toBe("400 invalid-connector");
+    expect(resultText(await mcp.call("add_connector", { from: a.id, to: a.id }))).toBe(
+      "400 invalid-connector: A connector cannot join a sticky to itself",
+    );
     expect((await mcp.call("delete_connector", { id: connector.id })).structuredContent).toEqual({ deleted: true, id: connector.id });
   });
 });

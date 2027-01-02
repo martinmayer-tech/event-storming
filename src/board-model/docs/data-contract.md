@@ -54,6 +54,19 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 | locked | boolean | yes | absent | Only `true` |
 | shape, text, points, tool, thickness, fontSize | varies | by type | none | The fields of its type only |
 
+### Connector entry
+
+A version 2 file may hold an optional `connectors` list (ADR-0190). Each end names a sticky or an item of the file (ADR-0243).
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| id | string | no | none | A UUID. Unique in the file. |
+| from, to | string | no | none | Two different UUIDs, each a sticky or an item |
+| createdAt | number | no | none | Finite and 0 or more |
+| style | string | yes | absent, read as `straight` | `straight`, `elbow`, or `curved` |
+| arrow | string | yes | absent, read as `end` | `end`, `start`, `both`, or `none` |
+| label | string | yes | absent | 1 to 120 code points, trimmed, no control character |
+
 **Indexes:**
 - None. Export writes stickies in `listStickies` order, with each coordinate clamped into the range (ADR-0082).
 
@@ -71,6 +84,7 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 - Export never writes to the document.
 - A change to the format needs a new `version` and a reader for each older version. An optional list, such as `items`, stays at version 2.
 - The document root `items` holds at most 20,000 items. Only `board-model` functions write it (M-015).
+- Deleting an item deletes the connectors at it in the same transaction (M-018).
 
 ## Migration History
 
@@ -79,3 +93,4 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 | M-001 | 0.4.0 | Canvas JSON format version 1 | applied | no |
 | M-007 | 0.10.0 | Canvas JSON format version 2: optional `phase` and optional sticky `note` (ADR-0024) | applied | no |
 | M-015 | 0.40.0 | The `items` root and the optional file list `items` (ADR-0240) | proposed | no |
+| M-018 | 0.41.0 | Optional connector `style`, `arrow`, and `label`, and connector ends on items (ADR-0243) | proposed | no |

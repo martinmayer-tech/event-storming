@@ -10,18 +10,25 @@ import {
   DEFAULT_SHAPE_SIZE,
   DEFAULT_STICKY_ITEM_SIZE,
   ITEM_LINE_HEIGHT,
+  addConnector,
   addItem,
+  applyLayout,
+  deleteConnector,
   deleteItems,
   getItem,
   itemAt,
   strokeFromPoints,
   strokesNear,
+  updateConnector,
   updateItem,
+  type ConnectorArrow,
+  type ConnectorStyle,
   type Item,
   type ItemColour,
   type ItemInput,
   type ItemPatch,
   type ItemType,
+  type LayoutAction,
   type ShapeKind,
   type StrokeTool,
 } from "@event-storming/board-model";
@@ -33,7 +40,7 @@ import type { ViewPoint } from "./viewport";
 
 export type { ItemPreview } from "./itemLayer";
 
-export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky"] as const;
+export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky", "connector"] as const;
 export type ItemTool = (typeof ITEM_TOOLS)[number];
 
 /** The hit test tolerance, in screen pixels (ADR-0242). */
@@ -54,10 +61,17 @@ export type ItemToolState = {
   colours: Readonly<Record<ItemType, ItemColour>>;
   shape: ShapeKind;
   fontSize: number;
+  /** The selected connector, or null (ADR-0243). A connector and items never share a selection. */
+  connector: string | null;
+  /** The style and the heads the next connector takes. */
+  connectorStyle: ConnectorStyle;
+  connectorArrow: ConnectorArrow;
+  /** Whether a drag snaps to the grid when no edge or centre matches (ADR-0245). */
+  snapGrid: boolean;
 };
 
 /** A press in canvas points. */
-export type ItemPress = { x: number; y: number; button: number; shift: boolean; pointerType: string };
+export type ItemPress = { x: number; y: number; button: number; shift: boolean; pointerType: string; alt?: boolean };
 
 /** What the page gives the controller. */
 export type ItemControllerDeps = {
@@ -70,10 +84,32 @@ export type ItemControllerDeps = {
   /** Tells the page an item was selected, so it clears the sticky selection. */
   onSelectItems?(): void;
   now?(): number;
+  /** Reads and writes the grid snap choice of this browser. */
+  loadSnapGrid?(): boolean;
+  saveSnapGrid?(on: boolean): void;
 };
 
+/** A move the scene snapped, with the offset it landed on (ADR-0245). */
+export type SnapOffset = { dx: number; dy: number };
+
 /** What the scene gives the controller once it starts. */
-export type ItemSceneLink = { scale(): number; touchActive(): boolean; view?: ItemPreview };
+export type ItemSceneLink = {
+  scale(): number;
+  touchActive(): boolean;
+  view?: ItemPreview;
+  /** The item or sticky a connector may start or end on at a canvas point, top first, or null (ADR-0243). */
+  endAt?(point: ViewPoint): string | null;
+  /** Whether a sticky lies under a canvas point, so a press there stays with the sticky paths. */
+  stickyAt?(point: ViewPoint): boolean;
+  /** The connector whose route passes within the tolerance of a canvas point, or null. */
+  connectorAt?(point: ViewPoint, tolerance: number): string | null;
+  /** Draws the connector in progress from an end to a point, or hides it. */
+  liveConnector?(from: string | null, to?: ViewPoint): void;
+  /** Snaps a drag of the given items by an offset, draws the guides, and gives the offset to use (ADR-0245). */
+  snapMove?(ids: readonly string[], offset: SnapOffset, free: boolean): SnapOffset;
+  /** Hides the guides. */
+  endSnap?(): void;
+};
 
 export type ItemController = {
   getState(): ItemToolState;
@@ -91,9 +127,20 @@ export type ItemController = {
   openEditor(id: string): void;
   /** Writes the editor's text and closes it. A free text left empty goes. `height` is the measured box, in canvas pixels. */
   commitText(id: string, text: string, height?: number): void;
+  /** Selects one connector, or none, and clears the item selection (ADR-0243). */
+  selectConnector(id: string | null): void;
+  setConnectorStyle(style: ConnectorStyle): void;
+  setConnectorArrow(arrow: ConnectorArrow): void;
+  /** Writes the selected connector's label. An empty label removes it. */
+  setConnectorLabel(label: string): void;
+  deleteConnector(): void;
+  /** Lines up the selected items as one undo step (ADR-0246). */
+  layout(action: LayoutAction): void;
+  setSnapGrid(on: boolean): void;
   /** Handles a press. True when the press belongs to the items, so the caller stops it before PixiJS. */
   down(press: ItemPress): boolean;
-  move(points: readonly ViewPoint[]): boolean;
+  /** Follows the pointer. `free` holds while Alt or Option is down, which turns snapping off (ADR-0245). */
+  move(points: readonly ViewPoint[], free?: boolean): boolean;
   up(point?: ViewPoint): boolean;
   /** Ends the gesture in progress and writes nothing. */
   cancel(): void;
@@ -103,12 +150,15 @@ export type ItemController = {
   hits(point: ViewPoint): boolean;
   /** Drops the selected items and the open editor whose items left the board, here or in another client. */
   prune(exists: (id: string) => boolean): void;
+  /** Drops the selected connector when it left the board. */
+  pruneConnector(exists: (id: string) => boolean): void;
 };
 
 type Gesture =
   | { kind: "stroke"; tool: StrokeTool; color: ItemColour; points: number[] }
   | { kind: "erase"; path: number[]; hits: Set<string> }
-  | { kind: "move"; from: ViewPoint; items: Item[]; moved: boolean; last: ViewPoint }
+  | { kind: "move"; from: ViewPoint; items: Item[]; moved: boolean; last: ViewPoint; offset: SnapOffset; free: boolean }
+  | { kind: "connect"; from: string }
   | { kind: "resize"; from: ViewPoint; item: Item; last: ViewPoint }
   | { kind: "press" };
 
@@ -147,6 +197,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     colours: { ...DEFAULT_ITEM_COLOUR },
     shape: "rectangle",
     fontSize: DEFAULT_FONT_SIZE,
+    connector: null,
+    connectorStyle: "elbow",
+    connectorArrow: "end",
+    snapGrid: deps.loadSnapGrid?.() ?? false,
   };
   const listeners = new Set<() => void>();
   let scene: ItemSceneLink | null = null;
@@ -191,12 +245,34 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
   };
 
   const select = (ids: readonly string[]) => {
-    set({ selected: ids.length === 0 ? NO_IDS : new Set(ids) });
+    set({ selected: ids.length === 0 ? NO_IDS : new Set(ids), ...(ids.length > 0 ? { connector: null } : {}) });
     if (ids.length > 0) deps.onSelectItems?.();
   };
 
   const clearSelection = () => {
-    if (state.selected.size > 0) set({ selected: NO_IDS });
+    if (state.selected.size > 0 || state.connector !== null) set({ selected: NO_IDS, connector: null });
+  };
+
+  const selectConnector = (id: string | null) => {
+    set({ connector: id, selected: id === null ? state.selected : NO_IDS });
+    if (id !== null) deps.onSelectItems?.();
+  };
+
+  const deleteChosenConnector = () => {
+    const id = state.connector;
+    if (id === null) return;
+    write("delete", [id], () => {
+      deleteConnector(deps.doc, id);
+    });
+    set({ connector: null });
+  };
+
+  const restyleConnector = (patch: { style?: ConnectorStyle; arrow?: ConnectorArrow; label?: string }) => {
+    const id = state.connector;
+    if (id === null || !deps.canEdit()) return;
+    write("restyle", [id], () => {
+      updateConnector(deps.doc, id, patch);
+    });
   };
 
   const openEditor = (id: string) => {
@@ -223,6 +299,8 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     if (held.kind === "stroke") view().liveStroke(null);
     if (held.kind === "erase") view().showAll();
     if (held.kind === "move" || held.kind === "resize") view().endPreview();
+    if (held.kind === "move") scene?.endSnap?.();
+    if (held.kind === "connect") scene?.liveConnector?.(null);
   };
 
   /** Places a new item at a press, selects it, opens its text, and returns to Select. */
@@ -268,6 +346,13 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     const hit = itemAt(items, point, tolerance());
     if (!hit) {
       lastPress = null;
+      // A press on a sticky stays with the sticky paths. A press on a connector line selects it (ADR-0243).
+      const line = scene?.stickyAt?.(point) ? null : (scene?.connectorAt?.(point, tolerance()) ?? null);
+      if (line !== null) {
+        selectConnector(line);
+        gesture = { kind: "press" };
+        return true;
+      }
       clearSelection();
       return false;
     }
@@ -291,7 +376,7 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     if (!state.selected.has(hit.id)) select([hit.id]);
     if (hit.locked) return true;
     const movers = items.filter((item) => state.selected.has(item.id) && !item.locked);
-    if (movers.length > 0) gesture = { kind: "move", from: point, items: movers, moved: false, last: point };
+    if (movers.length > 0) gesture = { kind: "move", from: point, items: movers, moved: false, last: point, offset: { dx: 0, dy: 0 }, free: press.alt === true };
     return true;
   };
 
@@ -315,6 +400,31 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       select(ids);
     },
     clearSelection,
+    selectConnector,
+    setConnectorStyle(style) {
+      set({ connectorStyle: style });
+      restyleConnector({ style });
+    },
+    setConnectorArrow(arrow) {
+      set({ connectorArrow: arrow });
+      restyleConnector({ arrow });
+    },
+    setConnectorLabel(label) {
+      restyleConnector({ label });
+    },
+    deleteConnector: deleteChosenConnector,
+    layout(action) {
+      const ids = selectedItems().map((item) => item.id);
+      if (ids.length < 2 || !deps.canEdit()) return;
+      write("arrange", ids, () => {
+        applyLayout(deps.doc, ids, action);
+      });
+    },
+    setSnapGrid(on) {
+      if (on === state.snapGrid) return;
+      set({ snapGrid: on });
+      deps.saveSnapGrid?.(on);
+    },
     pickColour(colour) {
       const colours = { ...state.colours };
       const own = typeOfTool(state.tool);
@@ -400,6 +510,12 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
         view().liveStroke(gesture.points, { tool, color: gesture.color });
         return true;
       }
+      if (tool === "connector") {
+        const from = scene.endAt?.(point) ?? null;
+        gesture = from === null ? { kind: "press" } : { kind: "connect", from };
+        if (from !== null) scene.liveConnector?.(from, point);
+        return true;
+      }
       if (tool === "eraser") {
         const path = [point.x, point.y];
         const hits = new Set(strokesNear(deps.items(), path, tolerance()));
@@ -411,7 +527,7 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       gesture = { kind: "press" };
       return true;
     },
-    move(points) {
+    move(points, free = false) {
       const held = gesture;
       if (!held) return false;
       if (scene?.touchActive()) {
@@ -437,12 +553,18 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
         }
         case "move": {
           held.last = last;
-          const dx = Math.round(last.x - held.from.x);
-          const dy = Math.round(last.y - held.from.y);
-          held.moved = dx !== 0 || dy !== 0;
+          held.free = free;
+          const raw = { dx: Math.round(last.x - held.from.x), dy: Math.round(last.y - held.from.y) };
+          const snap = scene?.snapMove;
+          const { dx, dy } = snap ? snap(held.items.map((item) => item.id), raw, free) : raw;
+          held.offset = { dx, dy };
+          held.moved = held.moved || raw.dx !== 0 || raw.dy !== 0;
           view().preview(held.items.map((item) => ({ ...item, x: item.x + dx, y: item.y + dy })));
           break;
         }
+        case "connect":
+          scene?.liveConnector?.(held.from, last);
+          break;
         case "resize": {
           held.last = last;
           view().preview([resized(held.item, held.from, last)]);
@@ -478,9 +600,12 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
           break;
         }
         case "move": {
+          scene?.endSnap?.();
           const last = point ?? held.last;
-          const dx = Math.round(last.x - held.from.x);
-          const dy = Math.round(last.y - held.from.y);
+          const raw = { dx: Math.round(last.x - held.from.x), dy: Math.round(last.y - held.from.y) };
+          const snap = scene?.snapMove;
+          const { dx, dy } = snap && (raw.dx !== 0 || raw.dy !== 0) ? snap(held.items.map((item) => item.id), raw, held.free) : raw;
+          scene?.endSnap?.();
           const wrote =
             (dx !== 0 || dy !== 0) &&
             write(
@@ -503,6 +628,18 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
           view().endPreview(wrote);
           break;
         }
+        case "connect": {
+          scene?.liveConnector?.(null);
+          const to = point ? (scene?.endAt?.(point) ?? null) : null;
+          if (to === null || to === held.from) break;
+          const ids: string[] = [];
+          write("connect", [held.from, to], () => {
+            ids.push(addConnector(deps.doc, { from: held.from, to, style: state.connectorStyle, arrow: state.connectorArrow }).id);
+          });
+          set({ tool: "select" });
+          if (ids[0] !== undefined) selectConnector(ids[0]);
+          break;
+        }
         case "press":
           break;
       }
@@ -517,11 +654,15 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
           set({ tool: "select" });
           return true;
         }
-        if (state.selected.size > 0) {
+        if (state.selected.size > 0 || state.connector !== null) {
           clearSelection();
           return true;
         }
         return false;
+      }
+      if ((key === "Delete" || key === "Backspace") && state.connector !== null) {
+        deleteChosenConnector();
+        return true;
       }
       if ((key === "Delete" || key === "Backspace") && state.selected.size > 0) {
         deleteSelected();
@@ -538,6 +679,9 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       if (kept.length !== state.selected.size) patch.selected = kept.length === 0 ? NO_IDS : new Set(kept);
       if (state.editing !== null && !exists(state.editing)) patch.editing = null;
       if (Object.keys(patch).length > 0) set(patch);
+    },
+    pruneConnector(exists) {
+      if (state.connector !== null && !exists(state.connector)) set({ connector: null });
     },
   };
 }
@@ -589,7 +733,7 @@ export function listenForItemTools(
     // A press that the items take gets no focus change, so an open item text writes itself here first.
     const open = document.activeElement;
     if (open instanceof HTMLTextAreaElement && open.classList.contains("item-editor")) open.blur();
-    const taken = controller.down({ ...point, button: event.button, shift: event.shiftKey, pointerType: event.pointerType });
+    const taken = controller.down({ ...point, button: event.button, shift: event.shiftKey, pointerType: event.pointerType, alt: event.altKey });
     if (!taken) return;
     active = event.pointerId;
     stop(event);
@@ -610,7 +754,7 @@ export function listenForItemTools(
       const point = toCanvas(one.clientX, one.clientY);
       if (point) points.push(point);
     }
-    if (controller.move(points)) stop(event);
+    if (controller.move(points, event.altKey)) stop(event);
     else active = null;
   };
   const onUp = (event: PointerEvent) => {

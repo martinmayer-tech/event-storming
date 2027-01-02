@@ -51,9 +51,63 @@ export type Frame = {
 export type FrameInput = { name: string; x: number; y: number; width?: number; height?: number };
 export type FramePatch = { name?: string; x?: number; y?: number; width?: number; height?: number };
 
-/** An arrow from one sticky to another. */
-export type Connector = { id: string; from: string; to: string; createdAt: number } & BatchMarks;
-export type ConnectorInput = { from: string; to: string };
+/** How a connector runs (ADR-0243). An absent style reads as straight. */
+export const CONNECTOR_STYLES = ["straight", "elbow", "curved"] as const;
+export type ConnectorStyle = (typeof CONNECTOR_STYLES)[number];
+/** Where a connector draws its heads (ADR-0243). An absent arrow reads as end. */
+export const CONNECTOR_ARROWS = ["end", "start", "both", "none"] as const;
+export type ConnectorArrow = (typeof CONNECTOR_ARROWS)[number];
+/** The most code points a connector label holds. */
+export const MAX_CONNECTOR_LABEL_LENGTH = 120;
+
+/** A line from one sticky or item to another (ADR-0190, ADR-0243). */
+export type Connector = {
+  id: string;
+  from: string;
+  to: string;
+  createdAt: number;
+  style?: ConnectorStyle;
+  arrow?: ConnectorArrow;
+  label?: string;
+} & BatchMarks;
+export type ConnectorInput = { from: string; to: string; style?: ConnectorStyle; arrow?: ConnectorArrow; label?: string };
+/** A change to a connector. An empty label removes it. */
+export type ConnectorPatch = { style?: ConnectorStyle; arrow?: ConnectorArrow; label?: string };
+
+export function isConnectorStyle(value: unknown): value is ConnectorStyle {
+  return (CONNECTOR_STYLES as readonly unknown[]).includes(value);
+}
+
+export function isConnectorArrow(value: unknown): value is ConnectorArrow {
+  return (CONNECTOR_ARROWS as readonly unknown[]).includes(value);
+}
+
+// eslint-disable-next-line no-control-regex
+const LABEL_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+
+/** A stored label: 1 to 120 code points, trimmed, with no control or direction character. */
+export function isConnectorLabel(value: unknown): value is string {
+  if (typeof value !== "string" || value !== value.trim() || value.length === 0) return false;
+  return [...value].length <= MAX_CONNECTOR_LABEL_LENGTH && !LABEL_CONTROL.test(value);
+}
+
+/** Trims a typed label. Gives "" for a blank one, and null for one that breaks the label rules. */
+export function normaliseConnectorLabel(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (trimmed === "") return "";
+  return isConnectorLabel(trimmed) ? trimmed : null;
+}
+
+/** The style a connector draws with. */
+export function connectorStyle(connector: Pick<Connector, "style">): ConnectorStyle {
+  return connector.style ?? "straight";
+}
+
+/** Where a connector draws its heads. */
+export function connectorArrow(connector: Pick<Connector, "arrow">): ConnectorArrow {
+  return connector.arrow ?? "end";
+}
 
 /** Signals an add that would take the canvas past the cap of a board object. */
 export class BoardObjectsFullError extends Error {
@@ -210,7 +264,22 @@ export function listFrames(doc: Y.Doc): Frame[] {
   return read<Frame>(framesOf(doc)).sort(byCreation);
 }
 
-/** The connector between two stickies, either way round, or undefined. */
+/** The items root of ADR-0240. A literal, since index.ts loads this module before items.ts. */
+const ITEMS_ROOT_NAME = "items";
+
+/** Whether the canvas holds a sticky or an item with this id. Never creates a root. */
+export function holdsEnd(doc: Y.Doc, id: string): boolean {
+  if (stickiesOf(doc).has(id)) return true;
+  return doc.share.has(ITEMS_ROOT_NAME) && doc.getMap(ITEMS_ROOT_NAME).has(id);
+}
+
+function assertConnectorFields(fields: ConnectorPatch): void {
+  if (fields.style !== undefined && !isConnectorStyle(fields.style)) throw new RangeError("style is not straight, elbow, or curved");
+  if (fields.arrow !== undefined && !isConnectorArrow(fields.arrow)) throw new RangeError("arrow is not end, start, both, or none");
+  if (fields.label !== undefined && normaliseConnectorLabel(fields.label) === null) throw new RangeError("label breaks the label rules");
+}
+
+/** The connector between two ends, either way round, or undefined. */
 export function connectorBetween(doc: Y.Doc, a: string, b: string): Connector | undefined {
   for (const connector of read<Connector>(connectorsOf(doc))) {
     if ((connector.from === a && connector.to === b) || (connector.from === b && connector.to === a)) return connector;
@@ -219,53 +288,87 @@ export function connectorBetween(doc: Y.Doc, a: string, b: string): Connector | 
 }
 
 /**
- * Connects two stickies, from first to second. A pair that is already joined gives the connector it
- * holds. Throws a RangeError for a sticky joined to itself or one the canvas does not hold.
+ * Connects two ends, each a sticky or an item, from first to second (ADR-0243). A pair that is already
+ * joined gives the connector it holds. Throws a RangeError for an end joined to itself, an end the
+ * canvas does not hold, or a field that breaks its rule.
  */
 export function addConnector(doc: Y.Doc, input: ConnectorInput): Connector {
-  const stickies = stickiesOf(doc);
   if (input.from === input.to) throw new RangeError("A connector cannot join a sticky to itself");
-  if (!stickies.has(input.from) || !stickies.has(input.to)) throw new RangeError("A connector needs two stickies of the canvas");
+  if (!holdsEnd(doc, input.from) || !holdsEnd(doc, input.to)) throw new RangeError("A connector needs two stickies or items of the canvas");
+  assertConnectorFields(input);
   const held = connectorBetween(doc, input.from, input.to);
   if (held) return held;
   if (exceeds(connectorsOf(doc), MAX_CANVAS_CONNECTORS, 1)) {
     throw new BoardObjectsFullError("connectors", MAX_CANVAS_CONNECTORS);
   }
+  const label = input.label === undefined ? "" : normaliseConnectorLabel(input.label)!;
   const connector: Connector = {
     id: crypto.randomUUID(),
     from: input.from,
     to: input.to,
     createdAt: nextCreatedAt(Date.now()),
+    ...(input.style === undefined ? {} : { style: input.style }),
+    ...(input.arrow === undefined ? {} : { arrow: input.arrow }),
+    ...(label === "" ? {} : { label }),
   };
   store(connectorsOf(doc), connector);
   return connector;
+}
+
+/**
+ * Changes a connector's style, arrow, or label in one transaction (ADR-0243). An empty label removes
+ * the field. Returns false for an unknown id. Throws a RangeError for a field that breaks its rule.
+ */
+export function updateConnector(doc: Y.Doc, id: string, patch: ConnectorPatch): boolean {
+  assertConnectorFields(patch);
+  if (!doc.share.has(CONNECTORS_ROOT)) return false;
+  const entry = connectorsOf(doc).get(id);
+  if (!(entry instanceof Y.Map)) return false;
+  const label = patch.label === undefined ? undefined : normaliseConnectorLabel(patch.label)!;
+  doc.transact(() => {
+    if (patch.style !== undefined && entry.get("style") !== patch.style) entry.set("style", patch.style);
+    if (patch.arrow !== undefined && entry.get("arrow") !== patch.arrow) entry.set("arrow", patch.arrow);
+    if (label === "") {
+      if (entry.has("label")) entry.delete("label");
+    } else if (label !== undefined && entry.get("label") !== label) {
+      entry.set("label", label);
+    }
+  });
+  return true;
 }
 
 export function deleteConnector(doc: Y.Doc, id: string): boolean {
   return deleteEntry(connectorsOf(doc), id);
 }
 
-/** Deletes every connector that touches the sticky. Never creates the root. Returns the count. */
-export function deleteConnectorsOf(doc: Y.Doc, stickyId: string): number {
+/** Deletes every connector that touches the sticky or item. Never creates the root. Returns the count. */
+export function deleteConnectorsOf(doc: Y.Doc, endId: string | ReadonlySet<string>): number {
   if (!doc.share.has(CONNECTORS_ROOT)) return 0;
   const root = connectorsOf(doc);
+  const ends = typeof endId === "string" ? new Set([endId]) : endId;
   const gone: string[] = [];
   for (const [id, entry] of root) {
-    if (entry instanceof Y.Map && (entry.get("from") === stickyId || entry.get("to") === stickyId)) gone.push(id);
+    if (entry instanceof Y.Map && (ends.has(entry.get("from") as string) || ends.has(entry.get("to") as string))) gone.push(id);
   }
   for (const id of gone) root.delete(id);
   return gone.length;
 }
 
 /**
- * Every connector whose two stickies the canvas holds, by creation time. A concurrent delete can leave
- * a connector to a sticky that is gone, and no reader ever shows one.
+ * Every connector whose two ends the canvas holds, each a sticky or an item, by creation time. A
+ * concurrent delete can leave a connector to an end that is gone, and no reader ever shows one.
  */
 export function listConnectors(doc: Y.Doc): Connector[] {
-  const stickies = stickiesOf(doc);
+  if (!doc.share.has(CONNECTORS_ROOT)) return [];
   return read<Connector>(connectorsOf(doc))
-    .filter((connector) => stickies.has(connector.from) && stickies.has(connector.to))
+    .filter((connector) => holdsEnd(doc, connector.from) && holdsEnd(doc, connector.to))
     .sort(byCreation);
+}
+
+/** The connectors whose two ends are stickies, for the readers of EventStorming flow (ADR-0243). */
+export function listStickyConnectors(doc: Y.Doc): Connector[] {
+  const stickies = stickiesOf(doc);
+  return listConnectors(doc).filter((connector) => stickies.has(connector.from) && stickies.has(connector.to));
 }
 
 /** Trims a typed name. Returns null when the result is not a valid name. */

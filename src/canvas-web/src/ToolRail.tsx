@@ -29,7 +29,12 @@ type ToolRailProps = {
 };
 
 /** The draw tools the rail offers, and the one that is on. */
-export type DrawTools = { active: ItemTool; onPick(tool: ItemTool): void };
+export type DrawTools = {
+  active: ItemTool;
+  onPick(tool: ItemTool): void;
+  /** The grid snap toggle of ADR-0245, absent for a viewer. */
+  snapGrid?: { on: boolean; onToggle(): void };
+};
 
 /** The draw tools, each with a guide that says what it does. */
 const DRAW_ITEMS: ReadonlyArray<{ key: ItemTool; name: string; guide: string }> = [
@@ -40,6 +45,11 @@ const DRAW_ITEMS: ReadonlyArray<{ key: ItemTool; name: string; guide: string }> 
   { key: "shape", name: "Shape", guide: "Shape: click the board to place a shape, then type its text.\nPick the shape and colour in the style bar." },
   { key: "text", name: "Text", guide: "Text: click the board to place free text with no card." },
   { key: "sticky", name: "Sticky note", guide: "Sticky note: click the board to place a plain sticky in any colour.\nIt has no EventStorming kind." },
+  {
+    key: "connector",
+    name: "Connector",
+    guide: "Connector: drag from one item or sticky to another to join them.\nPick the line style, heads, and label in the style bar.",
+  },
 ];
 
 /** The board structure the rail adds below the kinds (ADR-0190). */
@@ -161,6 +171,21 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure,
               </button>
             </li>
           ))}
+          {drawTools.snapGrid && (
+            <li>
+              <button
+                type="button"
+                className="tool-rail-item"
+                aria-pressed={drawTools.snapGrid.on}
+                data-tooltip={"Snap to grid: a dragged item lands on the dots when no edge lines up.\nHold Alt or Option to drag freely."}
+                data-tooltip-side="right"
+                onClick={drawTools.snapGrid.onToggle}
+              >
+                <span className="tool-rail-cell tool-rail-draw-grid" aria-hidden="true" />
+                <span>Snap to grid</span>
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {/* The guides sit outside the list, so a search for a list item by its text never finds one. */}

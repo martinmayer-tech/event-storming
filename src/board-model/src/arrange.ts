@@ -5,7 +5,7 @@ import {
   DEFAULT_LANE_HEIGHT,
   framesOf,
   lanesOf,
-  listConnectors,
+  listStickyConnectors,
   listFrames,
   listLanes,
   listStickies,
@@ -296,7 +296,7 @@ export function arrangeBoard(
     stickies: listStickies(doc),
     lanes: listLanes(doc),
     frames: listFrames(doc),
-    connectors: listConnectors(doc),
+    connectors: listStickyConnectors(doc),
   });
   const stickyRoot = stickiesOf(doc);
   const laneRoot = lanesOf(doc);

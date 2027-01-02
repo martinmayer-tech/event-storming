@@ -1,6 +1,6 @@
 import type * as Y from "yjs";
 import { FORMATS, FORMAT_KINDS, FORMAT_LABELS, formatOf, listStickies, type Format, type StickyKind } from "./index";
-import { listConnectors, listFrames } from "./boardObjects";
+import { listFrames, listStickyConnectors } from "./boardObjects";
 import { eventLinkHolds } from "./denseLayout";
 import {
   BIG_PICTURE_GUIDE_STEPS,
@@ -259,7 +259,7 @@ export function formatGuideOf(doc: Y.Doc): FormatGuide {
   const workshop = readWorkshop(doc);
   return buildFormatGuide(formatOf(doc), {
     stickies: listStickies(doc),
-    connectors: listConnectors(doc),
+    connectors: listStickyConnectors(doc),
     frames: listFrames(doc),
     vote: workshop.vote?.state ?? null,
     guideDone: workshop.guideDone,
