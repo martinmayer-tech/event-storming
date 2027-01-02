@@ -17,6 +17,8 @@ import {
 } from "../items";
 import { BRANCH_LOOK, TOPIC_EDGE, TOPIC_PADDING, TOPIC_RADIUS, branchCurve, topicFontSize } from "../mindMap";
 import { TAG_CHIP, tagChipPlaces, tagsOf } from "../tags";
+import { plainText } from "../richText";
+import { tableCellBox } from "../tableCells";
 import {
   FLAG_OFFSET,
   FLAG_PENNANT,
@@ -466,7 +468,7 @@ function stickyMarkup(
     );
   }
   const bare = style.bare === true;
-  const fitted = fitText(sticky.text, frame, bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE, bare ? measures.bold : measures.plain);
+  const fitted = fitText(plainText(sticky.text), frame, bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE, bare ? measures.bold : measures.plain);
   inner.push(
     textLines(
       fitted.text === "" ? [] : fitted.text.split("\n"),
@@ -594,6 +596,25 @@ function shapeBody(item: Item, fill: string): string {
   }
 }
 
+const CARD_FILL = "#ffffff";
+const CARD_TEXT = "#1f2328";
+const CARD_MUTED = "#57606a";
+
+function hostName(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** A size in bytes as people read it: "812 B", "4.2 KB", or "3.1 MB". */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /** Draws one item at its place (ADR-0240). Each item carries a data-item mark with its type. */
 function itemMarkup(item: Item, measures: ImageMeasures): string {
   const palette = ITEM_PALETTE[item.color] ?? ITEM_PALETTE.black;
@@ -602,7 +623,7 @@ function itemMarkup(item: Item, measures: ImageMeasures): string {
     case "shape": {
       const shape = item.shape ?? "rectangle";
       inner.push(shapeBody(item, palette.fill));
-      inner.push(centredText(item.text ?? "", shapeTextBox(shape, item.width, item.height), ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
+      inner.push(centredText(plainText(item.text ?? ""), shapeTextBox(shape, item.width, item.height), ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
       break;
     }
     case "stroke": {
@@ -618,7 +639,7 @@ function itemMarkup(item: Item, measures: ImageMeasures): string {
     case "text": {
       const fontSize = item.fontSize ?? ITEM_BODY_FONT_SIZE;
       const lineHeight = fontSize * ITEM_LINE_HEIGHT;
-      const lines = item.text ? wrapText(item.text, item.width, fontSize, measures.plain) : [];
+      const lines = item.text ? wrapText(plainText(item.text), item.width, fontSize, measures.plain) : [];
       inner.push(textLines(lines, 0, (lineHeight - fontSize) / 2, fontSize, lineHeight, `font-family="${STICKY_FONT_FAMILY}" fill="${palette.fill}"`));
       break;
     }
@@ -627,7 +648,7 @@ function itemMarkup(item: Item, measures: ImageMeasures): string {
       inner.push(`<rect x="0" y="0" width="${n(width)}" height="${n(height)}" fill="${palette.fill}" stroke="${ITEM_EDGE}" stroke-opacity="${STICKY_EDGE_ALPHA}"/>`);
       const inset = { x: width * STICKY_ITEM_INSET, y: height * STICKY_ITEM_INSET };
       const room = { x: inset.x, y: inset.y, width: width - inset.x * 2, height: height - inset.y * 2 };
-      inner.push(centredText(item.text ?? "", room, ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
+      inner.push(centredText(plainText(item.text ?? ""), room, ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
       break;
     }
     case "topic": {
@@ -638,7 +659,34 @@ function itemMarkup(item: Item, measures: ImageMeasures): string {
         `<rect x="0" y="0" width="${n(width)}" height="${n(height)}" rx="${TOPIC_RADIUS}" fill="${palette.fill}" stroke="${TOPIC_EDGE.color}" stroke-opacity="${TOPIC_EDGE.alpha}" stroke-width="${root ? 2.5 : TOPIC_EDGE.width}"/>`,
       );
       const room = { x: TOPIC_PADDING.x, y: TOPIC_PADDING.y, width: width - TOPIC_PADDING.x * 2, height: height - TOPIC_PADDING.y * 2 };
-      inner.push(centredText(item.text ?? "", room, topicFontSize(root), palette.text, root ? measures.bold : measures.plain));
+      inner.push(centredText(plainText(item.text ?? ""), room, topicFontSize(root), palette.text, root ? measures.bold : measures.plain));
+      break;
+    }
+    case "image":
+    case "file":
+    case "link": {
+      // A framed card: the image itself stays out of the picture (ADR-0252), so a card names what it holds.
+      const { width, height } = item;
+      inner.push(`<rect x="0" y="0" width="${n(width)}" height="${n(height)}" rx="6" fill="${CARD_FILL}" stroke="${ITEM_EDGE}" stroke-opacity="${ITEM_EDGE_ALPHA}"/>`);
+      const heading = item.type === "link" ? (item.title ?? "") : (item.name ?? "");
+      const detail = item.type === "link" ? [item.description, item.site ?? hostName(item.url ?? "")].filter(Boolean).join("\n") : item.type === "file" ? fileSize(item.size ?? 0) : "Image";
+      const room = { x: 12, y: 8, width: width - 24, height: height - 16 };
+      const top = centredText(heading, { ...room, height: Math.min(room.height, ITEM_BODY_FONT_SIZE * ITEM_LINE_HEIGHT * 2) }, ITEM_BODY_FONT_SIZE - 2, CARD_TEXT, measures.bold);
+      const below = { x: room.x, y: room.y + ITEM_BODY_FONT_SIZE * ITEM_LINE_HEIGHT * 2, width: room.width, height: Math.max(0, room.height - ITEM_BODY_FONT_SIZE * ITEM_LINE_HEIGHT * 2) };
+      inner.push(top, centredText(detail, below, 13, CARD_MUTED, measures.plain));
+      break;
+    }
+    case "table": {
+      // A table (ADR-0254): the grid, and each cell's first lines that fit.
+      const cells = item.cells ?? [];
+      inner.push(`<rect x="0" y="0" width="${n(item.width)}" height="${n(item.height)}" fill="#ffffff" stroke="${ITEM_EDGE}" stroke-opacity="${ITEM_EDGE_ALPHA}"/>`);
+      cells.forEach((row, rowIndex) =>
+        row.forEach((cell, colIndex) => {
+          const box = tableCellBox(item, rowIndex, colIndex);
+          inner.push(`<rect x="${n(box.x)}" y="${n(box.y)}" width="${n(box.width)}" height="${n(box.height)}" fill="${rowIndex === 0 ? "#f2f4f7" : "none"}" stroke="${ITEM_EDGE}" stroke-opacity="0.35"/>`);
+          inner.push(centredText(cell, { x: box.x + 6, y: box.y + 4, width: box.width - 12, height: box.height - 8 }, 13, CARD_TEXT, rowIndex === 0 ? measures.bold : measures.plain));
+        }),
+      );
       break;
     }
   }

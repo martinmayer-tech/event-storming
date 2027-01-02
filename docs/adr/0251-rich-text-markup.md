@@ -42,7 +42,7 @@ The agent chose store option 2 and drawing option 2.
 - Shapes, free text, plain stickies, and topics draw every style. An EventStorming sticky draws the styles when its text fits at full size. When the fit rule of ADR-0199 shrinks or clips it, the sticky draws plain words.
 - The editor keeps its textarea. A format bar over it offers **Bold**, **Italic**, **List**, and **Link**. Ctrl or Cmd with B, I, or K does the same.
 - A selected item with links shows **Open link** in its toolbar. It opens the address in a new tab with `noopener` and `noreferrer`.
-- The board image draws bold and italic with `tspan` weights and links in blue, with the same parser.
+- The board image draws the plain words with bullets and numbers, from the same parser. Bold, italic, and link colour stay on the board.
 - Search, the report, and the CSV writers read `plainText`, so a search for two words matches across a bold mark.
 
 ## Consequences

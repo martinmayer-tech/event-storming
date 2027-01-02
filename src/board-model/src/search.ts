@@ -3,6 +3,7 @@ import { listConnectors, listFrames, listLanes } from "./boardObjects";
 import { getSticky, listStickiesUnsorted, stickiesOf } from "./index";
 import { listItems } from "./items";
 import { tagKey, tagsOf } from "./tags";
+import { plainText } from "./richText";
 import { boundingBox, styleForSticky } from "./image/stickyStyles";
 
 /**
@@ -66,7 +67,8 @@ const stickySource: SearchSource = (doc) => {
     const note = entry.get("note");
     const tags = tagsOf({ tags: entry.get("tags") as readonly string[] | undefined });
     const box = stickyBox;
-    out.push({ kind: "sticky", id, field: "text", text: typeof text === "string" ? text : "", box, tags });
+    // Formatted text matches by its words (ADR-0251).
+    out.push({ kind: "sticky", id, field: "text", text: typeof text === "string" ? plainText(text) : "", box, tags });
     if (typeof note === "string" && note !== "") out.push({ kind: "sticky", id, field: "note", text: note, box, tags });
     out.push(...tagEntries("sticky", id, tags, box));
   }
@@ -78,7 +80,13 @@ const itemSource: SearchSource = (doc) => {
   for (const item of listItems(doc)) {
     const box = { x: item.x, y: item.y, width: item.width, height: item.height };
     const tags = tagsOf(item);
-    out.push({ kind: "item", id: item.id, field: "text", text: item.text ?? "", box, tags });
+    out.push({ kind: "item", id: item.id, field: "text", text: plainText(item.text ?? ""), box, tags });
+    // Link cards, file and image names, and table cells (ADR-0252 to ADR-0254).
+    if (item.title) out.push({ kind: "item", id: item.id, field: "title", text: item.title, box, tags });
+    if (item.description) out.push({ kind: "item", id: item.id, field: "description", text: item.description, box, tags });
+    if (item.url) out.push({ kind: "item", id: item.id, field: "url", text: item.url, box, tags });
+    if (item.name) out.push({ kind: "item", id: item.id, field: "name", text: item.name, box, tags });
+    if (item.cells) out.push({ kind: "item", id: item.id, field: "cells", text: item.cells.map((row) => row.join(" \u2502 ")).join("\n"), box, tags });
     out.push(...tagEntries("item", item.id, tags, box));
   }
   return out;

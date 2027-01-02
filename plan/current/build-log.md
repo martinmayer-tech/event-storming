@@ -80,3 +80,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2027-01-02T11:35:25Z)
+- GREEN: U1 (2027-01-02T11:39:15Z)
+- Tests run: REQ-001 to REQ-005: board-model test/rich-content.test.ts, test/items-export.test.ts, test/board-search.test.ts, and the board-model suite, 41 files, 664 passed (2027-01-02T11:39:15Z)
+- Done: U1 (code, inline, none, 2027-01-02T11:39:15Z)
