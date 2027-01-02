@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "fast"
 ---
 # North Star
@@ -101,6 +101,20 @@ On 2027-01-01 the human added 0000228 to the twenty-first goal. A board invite f
 Later on 2027-01-01 the human added 0000229 to the twenty-first goal. The invite page shows the account email filled in. The human said: "We allow many domains so this won't scale. We need people to pick a unique username." People still sign in with their email, and the username shows only on the Team page.
 
 On 2027-01-01 the human added 0000230 to the twenty-first goal. On the live server at 0.63.0 the human said: "2 finger drag on mobile doesn't move around the board". Two fingers on a touch screen pan and zoom the board.
+
+Twenty-second goal, set by the human on 2027-01-02: "fix all backlog entries and improve towards Miro and Figjam feature set. be ambitious."
+- Clear the open backlog first:
+  - 0000231: a touch device shares the centre of its view as its cursor.
+  - 0000232: one name per person across the board. The human said: "suggest usernames across the board". The username is the name people see everywhere: the people list, voice icons, chat, history, and mentions.
+- Then close the gap with Miro and FigJam, so a team can run any workshop on this board, not only EventStorming. The agent picks and orders the features, and aims wide. The areas are:
+  - **Drawing and shapes:** a pen, a highlighter, and an eraser. A shape library with text inside shapes. Connectors that route around items, with elbows, curves, and labels.
+  - **Text and content:** rich text with bold, lists, and links. Pasted images and files, link previews, tables, and a text paste that turns lines into stickies.
+  - **Layout:** snapping, alignment guides, distribute and tidy, a minimap, zoom to fit, and auto-layout for a mind map.
+  - **Working together:** comment threads with mentions, resolve, and notifications. Cursor chat, stamps, and "bring everyone to me". A private mode, and a view-only public link.
+  - **Facilitation:** present frames as slides. A template gallery, search across the board, and tags.
+  - **Moving work in and out:** SVG and CSV export, CSV import to stickies, and copy and paste between boards.
+  - **AI help:** the agent clusters stickies by theme, summarises a board, and turns notes into stickies, through the MCP server and the agent API.
+- Each feature keeps working on a phone, in every supported browser, and for agents through the MCP server. EventStorming notation and workshop flows stay first class.
 
 ## Next goals
 
